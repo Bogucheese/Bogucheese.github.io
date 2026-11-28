@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="一个专注于编程实践、技术分享与个人成长的博客。">
+  <meta name="keywords" content="编程, 技术博客, 前端, 后端, 学习笔记">
+  <title>六级备考网站（下）：FSRS-6、真题数据管道与 AI 批改 - LZH Code Blog</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400&family=Source+Serif+4:ital,wght@0,400;1,400&display=swap">
+  <link rel="stylesheet" href="/css/style.css">
+  
+<meta name="generator" content="Hexo 8.1.2"></head>
+
+<body>
+  <header class="site-header">
+  <div class="header-container">
+    <a href="/" class="logo">
+      LZH Code Blog<span class="logo-dot">.</span>
+    </a>
+    <nav class="header-nav">
+      
+      <a href="/" class="nav-link ">首页</a>
+      
+      <a href="/archives/" class="nav-link ">归档</a>
+      
+      <a href="/categories/" class="nav-link ">分类</a>
+      
+      <a href="/tags/" class="nav-link ">标签</a>
+      
+      <a href="/portfolio/" class="nav-link ">作品集</a>
+      
+      <a href="/about/" class="nav-link ">关于</a>
+      
+    </nav>
+    <form class="search-box" action="/" method="get" role="search">
+      <input type="search" name="search" class="search-input" placeholder="搜索文章…" aria-label="搜索文章">
+    </form>
+  </div>
+</header>
+
+
+  <div class="main-container">
+    <main class="content-left">
+      <article class="article-detail">
+        <header class="article-header">
+          <h1 class="article-title-detail">六级备考网站（下）：FSRS-6、真题数据管道与 AI 批改</h1>
+          <div class="article-meta article-meta-detail">
+            <span class="meta-item">2026-10-24</span>
+            
+            <span class="meta-item">
+              <a href="/categories/%E9%A1%B9%E7%9B%AE%E5%AE%9E%E6%88%98/">项目实战</a> / <a href="/categories/%E9%A1%B9%E7%9B%AE%E5%AE%9E%E6%88%98/AI/">AI</a>
+            </span>
+            
+            
+            <span class="meta-item">
+              <a href="/tags/FastAPI/">FastAPI</a> · <a href="/tags/FSRS/">FSRS</a> · <a href="/tags/%E8%AE%B0%E5%BF%86%E7%AE%97%E6%B3%95/">记忆算法</a> · <a href="/tags/%E6%95%B0%E6%8D%AE%E7%AE%A1%E9%81%93/">数据管道</a> · <a href="/tags/AI-%E6%89%B9%E6%94%B9/">AI 批改</a>
+            </span>
+            
+          </div>
+        </header>
+
+        <div class="article-body">
+          <blockquote>
+<p><a href="/2026/10/18/cet6-practice-site-01/">上篇</a>讲产品拆解和架构，这篇进入四个真正难的部分：<br>每个单词独立的遗忘曲线怎么算、76 套真题怎么变成可重跑的数据、AI 批改怎么从「一段评语」变成结构化评分，<br>以及一个单用户站点怎么部署、备份和恢复。</p>
+</blockquote>
+<h2 id="一、为什么不用固定间隔"><a href="#一、为什么不用固定间隔" class="headerlink" title="一、为什么不用固定间隔"></a>一、为什么不用固定间隔</h2><p>最早的版本用的是最朴素的艾宾浩斯表格：第 1 天、第 2 天、第 4 天、第 7 天、第 15 天。用了几天就发现两个问题：</p>
+<ol>
+<li><strong>所有词共用一套间隔。</strong> 「abandon」和「ubiquitous」对我的难度显然不一样，但系统按同一个节奏安排；</li>
+<li><strong>它不看我实际记没记住。</strong> 每次复习只有「完成 &#x2F; 未完成」，没有「不认识 &#x2F; 模糊 &#x2F; 认识 &#x2F; 简单」的区分，间隔无法根据表现调整。</li>
+</ol>
+<p>FSRS（Free Spaced Repetition Scheduler）解决的正是这两个问题：每个词独立维护记忆状态，每次复习按反馈更新，再按目标保持率反解下次间隔。</p>
+<h2 id="二、FSRS-6-的三个量与两个公式"><a href="#二、FSRS-6-的三个量与两个公式" class="headerlink" title="二、FSRS-6 的三个量与两个公式"></a>二、FSRS-6 的三个量与两个公式</h2><p>每个单词维护三个量：</p>
+<table>
+<thead>
+<tr>
+<th>量</th>
+<th>含义</th>
+<th>变化</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>S</strong> 稳定度</td>
+<td>记忆能保持多久（天）</td>
+<td>答对变长，遗忘会重置</td>
+</tr>
+<tr>
+<td><strong>D</strong> 难度</td>
+<td>这个词对你有多难（1–10）</td>
+<td>连续答对降低，反复答错升高</td>
+</tr>
+<tr>
+<td><strong>R</strong> 可提取度</td>
+<td>此刻还记得的概率</td>
+<td>随时间衰减</td>
+</tr>
+</tbody></table>
+<p>核心公式只有两个：</p>
+<pre><code class="hljs text">R(t, S) = (1 + FACTOR × t / S) ^ DECAY
+I(S, r) = S / FACTOR × (r ^ (1 / DECAY) − 1)</code></pre>
+
+<p>第一个公式算「过了 t 天，还记得的概率」；第二个公式反解「要保持 r 的记住概率，下次应该隔多久」。</p>
+<p>代码里直接对应：</p>
+<pre><code class="hljs python">DECAY = -DEFAULT_WEIGHTS[<span class="hljs-number">20</span>]
+FACTOR = <span class="hljs-number">0.9</span> ** (<span class="hljs-number">1</span> / DECAY) - <span class="hljs-number">1</span>
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">retrievability</span>(<span class="hljs-params">elapsed_days, stability, personal_factor=<span class="hljs-number">1.0</span></span>):
+    stable_days = <span class="hljs-built_in">max</span>(MIN_STABILITY, stability * personal_factor)
+    <span class="hljs-keyword">return</span> clamp((<span class="hljs-number">1</span> + FACTOR * elapsed_days / stable_days) ** DECAY, <span class="hljs-number">0.0</span>, <span class="hljs-number">1.0</span>)
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">next_interval</span>(<span class="hljs-params">stability, desired_retention=<span class="hljs-number">0.90</span>, personal_factor=<span class="hljs-number">1.0</span></span>):
+    stable_days = <span class="hljs-built_in">max</span>(MIN_STABILITY, stability * personal_factor)
+    days = (stable_days / FACTOR) * (
+        desired_retention ** (<span class="hljs-number">1</span> / DECAY) - <span class="hljs-number">1</span>
+    )
+    <span class="hljs-keyword">return</span> <span class="hljs-built_in">int</span>(<span class="hljs-built_in">max</span>(<span class="hljs-number">1</span>, <span class="hljs-built_in">min</span>(MAX_INTERVAL, <span class="hljs-built_in">round</span>(days))))</code></pre>
+
+<p>默认目标保持率是 <strong>90%</strong>：系统会在记忆概率大约降到 90% 时把词送回来。设置页可以在 80%–97% 之间调整——调高复习更频繁，调低更省时间。</p>
+<p>四个反馈按钮上会直接显示各自的下次间隔，比如「1 分钟 &#x2F; 10 分钟 &#x2F; 2 天 &#x2F; 8 天」。这个数字不是拍脑袋写的，是 <code>preview_intervals()</code> 用四个评分分别模拟一遍算出来的，不会修改真实状态。</p>
+<h2 id="三、四个评分与三条更新分支"><a href="#三、四个评分与三条更新分支" class="headerlink" title="三、四个评分与三条更新分支"></a>三、四个评分与三条更新分支</h2><p>前端传 0–3，后端映射到 FSRS 的 1–4：</p>
+<pre><code class="hljs text">0 不认识 → Again
+1 模糊   → Hard
+2 认识   → Good
+3 简单   → Easy</code></pre>
+
+<p>更新逻辑分三条分支，这是 FSRS 实现里最容易写错的地方：</p>
+<p><strong>第一次学习。</strong> 用评分初始化 S 和 D。Good&#x2F;Easy 直接进入 review；Again&#x2F;Hard 留在 learning，当天稍后再出现。</p>
+<p><strong>同一天内的复习。</strong> 不按长期公式增长，只做短期加强。尤其是「复习阶段当天又见到」的情况，如果按跨天公式算，间隔会被错误地拉长。</p>
+<p><strong>跨天复习。</strong> 这才是 FSRS 的长期记忆公式：答对时用 <code>_next_recall_stability()</code> 增加稳定度，答错时用 <code>_next_forget_stability()</code> 重置，并进入 relearn。</p>
+<pre><code class="hljs python"><span class="hljs-keyword">if</span> is_new:
+    stability = _initial_stability(grade, w)
+    difficulty = _initial_difficulty(grade, w)
+<span class="hljs-keyword">elif</span> state_before <span class="hljs-keyword">in</span> (<span class="hljs-string">&quot;learning&quot;</span>, <span class="hljs-string">&quot;relearn&quot;</span>) <span class="hljs-keyword">and</span> elapsed_days &lt; <span class="hljs-number">1.0</span>:
+    stability = _short_term_stability(stability_before, grade, w)
+<span class="hljs-keyword">elif</span> state_before == <span class="hljs-string">&quot;review&quot;</span> <span class="hljs-keyword">and</span> elapsed_days &lt; <span class="hljs-number">1.0</span>:
+    stability = _short_term_stability(stability_before, grade, w)
+<span class="hljs-keyword">else</span>:
+    <span class="hljs-keyword">if</span> grade == AGAIN:
+        stability = _next_forget_stability(...)
+        lapse = <span class="hljs-literal">True</span>
+    <span class="hljs-keyword">else</span>:
+        stability = _next_recall_stability(...)</code></pre>
+
+<p>每次复习都会写一条 <code>review_logs</code>，记录复习前的 S&#x2F;D、预测保持率、实际评分和间隔。没有这些日志，后面的个人校准和「模型 vs 实测」曲线都做不了。</p>
+<h2 id="四、个人记忆系数：让算法认识「你」"><a href="#四、个人记忆系数：让算法认识「你」" class="headerlink" title="四、个人记忆系数：让算法认识「你」"></a>四、个人记忆系数：让算法认识「你」</h2><p>FSRS 的默认权重来自群体数据，但每个人对不同词的记忆能力不一样。有人对抽象词记得牢，有人对场景词记得牢；同一套参数不可能适合所有人。</p>
+<p>所以系统在 FSRS 之上加了一个 <code>personal_factor</code>：</p>
+<ul>
+<li>每次复习记录「预测保持率」和「实际是否记得」；</li>
+<li>积累至少 50 条<strong>跨天</strong>记录后，可以在「记忆曲线」页点「用我的复习记录校准」；</li>
+<li>用对数损失拟合一个个人系数：大于 1 说明你比模型平均人记得更牢，间隔自动拉长；小于 1 则缩短；</li>
+<li>样本少时向 1.0 收缩，避免过拟合。</li>
+</ul>
+<p>这个设计的重点不是「更准的算法」，而是<strong>让用户能看到算法在为自己调整</strong>。记忆看板上的「个人记忆系数」和「校准时间」就是这个过程的可见结果。</p>
+<h2 id="五、记忆看板：把不可见的记忆变成曲线"><a href="#五、记忆看板：把不可见的记忆变成曲线" class="headerlink" title="五、记忆看板：把不可见的记忆变成曲线"></a>五、记忆看板：把不可见的记忆变成曲线</h2><p>看板回答五个问题：</p>
+<ol>
+<li>当前平均保持率是多少？</li>
+<li>模型预测的遗忘曲线和我的实测差多少？</li>
+<li>未来 30 天每天要复习多少词？</li>
+<li>记忆强度分布是什么样？多少词已经「牢固」？</li>
+<li>最需要复习的词是哪些？</li>
+</ol>
+<p>数据全部来自 <code>word_progress</code> 和 <code>review_logs</code>，不额外维护统计表。对一个单用户站点来说，几百到几千个词的全量计算完全在毫秒级，没必要加缓存。</p>
+<p>一个细节：<code>is_learned()</code> 的定义不是「复习过」，而是「进入 review 阶段且稳定度 ≥ 21 天」。这样「学过」和「记住」不会混在一起。</p>
+<h2 id="六、数据管道：76-套真题、5400-个词、缺失的音频"><a href="#六、数据管道：76-套真题、5400-个词、缺失的音频" class="headerlink" title="六、数据管道：76 套真题、5400 个词、缺失的音频"></a>六、数据管道：76 套真题、5400 个词、缺失的音频</h2><p>数据源分三类：</p>
+<table>
+<thead>
+<tr>
+<th>来源</th>
+<th>内容</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>懒笔记</td>
+<td>2015–2026 共 76 套整卷 docx + 答案速查</td>
+<td>主数据源</td>
+</tr>
+<tr>
+<td>GitHub 公开仓库</td>
+<td>真题文本补充、部分音频</td>
+<td>补缺</td>
+</tr>
+<tr>
+<td>ECDICT</td>
+<td>开源词典，筛选 <code>cet6</code> 标签约 5400 词</td>
+<td>词库</td>
+</tr>
+</tbody></table>
+<p>管道拆成四个可独立重跑的脚本：</p>
+<pre><code class="hljs bash"><span class="hljs-comment"># 主数据：解析 76 套真题与答案</span>
+./.venv/bin/python scripts/lazynote_pipeline.py --import
+
+<span class="hljs-comment"># 词库：ECDICT → words 表</span>
+./.venv/bin/python scripts/build_vocab.py
+
+<span class="hljs-comment"># 音频：关联 MP3，缺失场次用 edge-tts 合成</span>
+./.venv/bin/python scripts/audio_pipeline.py
+
+<span class="hljs-comment"># 补充源（可选）</span>
+./.venv/bin/python scripts/fetch_sources.py --docs --pdfs --answers --audio</code></pre>
+
+<p>真正麻烦的不是抓取，而是<strong>结构统一</strong>：</p>
+<ul>
+<li>同一场次有多套卷，听力共用一份，作文&#x2F;阅读&#x2F;翻译各不相同；</li>
+<li>有些套卷缺听力，不能直接留空，要用同场次第 1 套补齐；</li>
+<li>答案速查的编号格式不统一，需要归一化；</li>
+<li>解析失败不能静默跳过，要写进 <code>parse_warnings</code>，前端能看到「这套卷有 3 个警告」；</li>
+<li>重复导入必须幂等，否则修一次数据就多一份重复题。</li>
+</ul>
+<p>音频还有一个兜底：缺原声的场次用 <code>edge-tts</code> 合成，页面上明确标注「AI 合成音频」，不会让用户以为是真题原声。</p>
+<h2 id="七、AI-批改：结构化输出，而不是一段评语"><a href="#七、AI-批改：结构化输出，而不是一段评语" class="headerlink" title="七、AI 批改：结构化输出，而不是一段评语"></a>七、AI 批改：结构化输出，而不是一段评语</h2><p>最早的版本只是把作文发给模型，让它「按六级标准打分」。结果很不稳定：有时给一段散文式点评，有时分数是 12.5，有时干脆不写分数。</p>
+<p>后来把 prompt 改成<strong>严格 JSON 契约</strong>：</p>
+<pre><code class="hljs json"><span class="hljs-punctuation">&#123;</span>
+  <span class="hljs-attr">&quot;score_15&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">11</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;band&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;12-10 分档：切题，表达比较清楚，文字基本连贯&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;dimensions&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">&#123;</span>
+    <span class="hljs-attr">&quot;content&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;内容切题度点评&quot;</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;organization&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;篇章结构点评&quot;</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;language&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;语言质量点评&quot;</span>
+  <span class="hljs-punctuation">&#125;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;errors&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+    <span class="hljs-punctuation">&#123;</span><span class="hljs-attr">&quot;original&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;原句片段&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;revised&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;修改后&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;reason&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;错误类型&quot;</span><span class="hljs-punctuation">&#125;</span>
+  <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;suggestions&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;改进建议&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;polished&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;润色后的高分范文&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;good_sentences&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+    <span class="hljs-punctuation">&#123;</span><span class="hljs-attr">&quot;sentence&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;值得背诵的英文原句&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;why&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;亮点词汇/句型/逻辑&quot;</span><span class="hljs-punctuation">&#125;</span>
+  <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;templates&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+    <span class="hljs-punctuation">&#123;</span><span class="hljs-attr">&quot;name&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;模板名称&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;template&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;可复用句型，需替换部分用 ____&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;usage&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;适用位置&quot;</span><span class="hljs-punctuation">&#125;</span>
+  <span class="hljs-punctuation">]</span>
+<span class="hljs-punctuation">&#125;</span></code></pre>
+
+<p>翻译也是同样的结构，只是维度换成「忠实度 &#x2F; 流畅度」，并额外提供参考译文。</p>
+<p>工程上有四道保险：</p>
+<ol>
+<li><strong>超时与重试。</strong> 单次请求 240 秒，失败重试一次；思考型模型偶尔很慢，不能无限等；</li>
+<li><strong>JSON 提取。</strong> 模型可能在 JSON 前后加解释，用正则抓最外层 <code>{...}</code>，解析失败就降级；</li>
+<li><strong>分数裁剪。</strong> <code>score_15</code> 强制 clamp 到 0–15，避免模型给出 18 分；</li>
+<li><strong>启发式兜底。</strong> 没配 Key、网络失败或解析失败时，用长度、平均句长、词汇丰富度、衔接词数量做一个粗估，并明确标注「粗略估计，不是 AI 批改」。</li>
+</ol>
+<p>服务商做成 OpenAI 兼容接口，DeepSeek、GLM、OpenAI、通义、火山方舟、CommandCode 都可以接。API Key 只保存在本机 SQLite 的 <code>settings</code> 表里，不写进代码，也不进 Git。</p>
+<p>批改放在后台线程，交卷接口立即返回，前端轮询 <code>grade_progress</code>。这样 240 秒的模型调用不会把整个考试流程卡死。</p>
+<h2 id="八、部署与备份：单用户站点的最小运维"><a href="#八、部署与备份：单用户站点的最小运维" class="headerlink" title="八、部署与备份：单用户站点的最小运维"></a>八、部署与备份：单用户站点的最小运维</h2><p>线上是一台阿里云轻量应用服务器，结构很简单：</p>
+<pre><code class="hljs text">Nginx :8000（Basic Auth）
+  └─→ 127.0.0.1:8001 FastAPI（systemd: cet6）
+        ├─ /opt/cet6/backend/data/app.db
+        ├─ /opt/cet6/backend/data/audio/
+        └─ /opt/cet6/frontend/dist/</code></pre>
+
+<ul>
+<li>后端由 systemd 管理，异常退出自动重启；</li>
+<li>Nginx 做反向代理和 Basic Auth，防火墙只放行手机当前公网 IP；</li>
+<li>每天 03:30 自动备份数据库到 <code>/opt/cet6/backups/</code>，保留 14 天；</li>
+<li>恢复流程就是停服务、复制备份、起服务，三步；</li>
+<li>Android APK 放在服务器 <code>/download/cet6.apk</code>，和网页共用同一套账号密码。</li>
+</ul>
+<p>必须诚实说清楚当前的安全边界：<strong>HTTP + Basic Auth，密码在公网传输中是明文。</strong> 只适合个人在可信网络使用。要完整 HTTPS 和 PWA 安装，需要域名、证书和备案，这是下一步的事。</p>
+<h2 id="九、踩坑记录"><a href="#九、踩坑记录" class="headerlink" title="九、踩坑记录"></a>九、踩坑记录</h2><ol>
+<li><strong>旧数据迁移不能想当然。</strong> 从 SM-2 切 FSRS 时，<code>interval_days / ease</code> 要换算成 S&#x2F;D 初值，历史 <code>due</code> 日期要保留；否则所有词的到期时间会乱。</li>
+<li><strong><code>due</code> 和 <code>due_at</code> 要分清。</strong> 旧版按天调度，新版精确到分钟。两个字段同时存在时，排序和「今日到期」必须统一用 <code>due_at</code>，否则跨时区会出错。</li>
+<li><strong>听力不是每套都有。</strong> 同场次共用听力，缺的套卷要回退到第 1 套；不能用空音频占位。</li>
+<li><strong>分数折算要写清楚。</strong> 710 分制是线性估算，不是官方常模分；页面上必须标注，否则用户会拿它和真实成绩对比。</li>
+<li><strong>PWA 缓存会骗人。</strong> Service Worker 缓存了旧版 <code>index.html</code>，后端更新后页面还是旧的。解决方式是给 <code>index.html / sw.js / manifest</code> 加 <code>no-cache</code>，静态资源带 hash。</li>
+<li><strong>手机 IP 会变。</strong> 防火墙按 IP 白名单放行，手机换网就得改规则；这是「安全」和「可用」的取舍，后来接受了手动改 IP 的成本。</li>
+</ol>
+<h2 id="十、小结"><a href="#十、小结" class="headerlink" title="十、小结"></a>十、小结</h2><p>这个项目最大的收获，不是「用了 FSRS」或「接了大模型」，而是把三件容易糊弄的事做扎实了：</p>
+<ul>
+<li><strong>算法要有日志。</strong> 没有复习日志，就无法校准，也无法证明曲线有效；</li>
+<li><strong>数据管道要可重跑。</strong> 抓取脚本不是一次性的，数据质量问题的修复是长期工作；</li>
+<li><strong>AI 输出要有契约。</strong> 结构化 JSON、超时、重试、裁剪、降级，缺一个都会在真实使用中暴露。</li>
+</ul>
+<p>下一篇换一个方向：从「给自己做的学习工具」，转到「给别人用的聊天机器人」——QQai 怎么把 DeepSeek 接进 QQ，以及为什么真正的难点不是 API，而是上下文、权限和边界。</p>
+
+        </div>
+
+        
+        <nav class="article-nav">
+          
+          <div class="nav-item prev">
+            <div class="nav-label">上一篇</div>
+            <a href="/2026/10/30/douyin-fudai-bot-01/" class="nav-title">手机当执行器：ADB + OCR 的直播间福袋脚本（上）</a>
+          </div>
+          
+          
+          <div class="nav-item next">
+            <div class="nav-label">下一篇</div>
+            <a href="/2026/10/18/cet6-practice-site-01/" class="nav-title">Agent 实战：我用 ZCode 从零搭了一个六级备考网站（上）</a>
+          </div>
+          
+        </nav>
+        
+      </article>
+    </main>
+
+    <aside class="sidebar-right">
+  <div class="profile-card">
+    <div class="profile-avatar">
+      <img src="/images/avatar.png" alt="LZH"
+           onerror="this.src='https://ui-avatars.com/api/?name=LZH&background=d97757&color=fff&size=128'">
+    </div>
+    <h3 class="profile-name">LZH</h3>
+    <p class="profile-desc">热爱编程，分享技术笔记</p>
+    <div class="profile-stats">
+      <span class="stat-value">16</span>
+      <span class="stat-label">篇文章</span>
+    </div>
+  </div>
+
+  
+  <div class="sidebar-module">
+    <h4 class="module-title">近期文章</h4>
+    <ul class="hot-article-list">
+      
+      <li class="hot-article-item">
+        <span class="article-rank">01</span>
+        <a href="/2026/11/23/automation-projects-recap-2026/" class="hot-article-title">从抢鼠标垫到 QQ 机器人：最近四个自动化项目的共同课题</a>
+      </li>
+      
+      <li class="hot-article-item">
+        <span class="article-rank">02</span>
+        <a href="/2026/11/17/qqai-deploy-aliyun-02/" class="hot-article-title">Agent 实战：QQai 上云 —— NapCat、systemd 与一台 2 核 2G 的服务器</a>
+      </li>
+      
+      <li class="hot-article-item">
+        <span class="article-rank">03</span>
+        <a href="/2026/11/11/qqai-deepseek-bot-01/" class="hot-article-title">Agent 实战：QQai —— 把 DeepSeek 接进 QQ，难点不在 API</a>
+      </li>
+      
+      <li class="hot-article-item">
+        <span class="article-rank">04</span>
+        <a href="/2026/11/05/douyin-fudai-bot-02/" class="hot-article-title">让福袋脚本稳定跑下去：调度、限速、状态与看门狗</a>
+      </li>
+      
+      <li class="hot-article-item">
+        <span class="article-rank">05</span>
+        <a href="/2026/10/30/douyin-fudai-bot-01/" class="hot-article-title">手机当执行器：ADB + OCR 的直播间福袋脚本（上）</a>
+      </li>
+      
+    </ul>
+  </div>
+  
+
+  
+  <div class="sidebar-module">
+    <h4 class="module-title">分类</h4>
+    <ul class="category-list">
+      
+      <li class="category-item">
+        <a href="/categories/%E6%8A%80%E6%9C%AF%E6%95%99%E7%A8%8B/">
+          <span>技术教程</span>
+          <span class="category-count">2</span>
+        </a>
+      </li>
+      
+      <li class="category-item">
+        <a href="/categories/%E9%9A%8F%E7%AC%94/">
+          <span>随笔</span>
+          <span class="category-count">2</span>
+        </a>
+      </li>
+      
+      <li class="category-item">
+        <a href="/categories/%E9%A1%B9%E7%9B%AE%E5%AE%9E%E6%88%98/">
+          <span>项目实战</span>
+          <span class="category-count">11</span>
+        </a>
+      </li>
+      
+      <li class="category-item">
+        <a href="/categories/%E6%8A%80%E6%9C%AF%E6%95%99%E7%A8%8B/AI/">
+          <span>AI</span>
+          <span class="category-count">1</span>
+        </a>
+      </li>
+      
+      <li class="category-item">
+        <a href="/categories/%E9%A1%B9%E7%9B%AE%E5%AE%9E%E6%88%98/%E5%89%8D%E7%AB%AF/">
+          <span>前端</span>
+          <span class="category-count">1</span>
+        </a>
+      </li>
+      
+      <li class="category-item">
+        <a href="/categories/%E9%A1%B9%E7%9B%AE%E5%AE%9E%E6%88%98/%E8%87%AA%E5%8A%A8%E5%8C%96/">
+          <span>自动化</span>
+          <span class="category-count">4</span>
+        </a>
+      </li>
+      
+      <li class="category-item">
+        <a href="/categories/%E6%8A%80%E6%9C%AF%E6%95%99%E7%A8%8B/%E6%95%B0%E6%8D%AE%E5%BA%93/">
+          <span>数据库</span>
+          <span class="category-count">1</span>
+        </a>
+      </li>
+      
+      <li class="category-item">
+        <a href="/categories/%E7%BC%96%E7%A8%8B%E6%95%99%E7%A8%8B/">
+          <span>编程教程</span>
+          <span class="category-count">1</span>
+        </a>
+      </li>
+      
+      <li class="category-item">
+        <a href="/categories/%E9%A1%B9%E7%9B%AE%E5%AE%9E%E6%88%98/AI/">
+          <span>AI</span>
+          <span class="category-count">4</span>
+        </a>
+      </li>
+      
+      <li class="category-item">
+        <a href="/categories/%E7%BC%96%E7%A8%8B%E6%95%99%E7%A8%8B/Python/">
+          <span>Python</span>
+          <span class="category-count">1</span>
+        </a>
+      </li>
+      
+      <li class="category-item">
+        <a href="/categories/%E7%BC%96%E7%A8%8B%E6%95%99%E7%A8%8B/Python/%E6%95%B0%E6%8D%AE%E5%88%86%E6%9E%90/">
+          <span>数据分析</span>
+          <span class="category-count">1</span>
+        </a>
+      </li>
+      
+    </ul>
+  </div>
+  
+
+  
+  <div class="sidebar-module">
+    <h4 class="module-title">标签</h4>
+    <div class="tag-cloud">
+      
+      <a href="/tags/AI-Agent/" class="tag-item">AI Agent</a>
+      
+      <a href="/tags/LLM/" class="tag-item">LLM</a>
+      
+      <a href="/tags/%E6%99%BA%E8%83%BD%E4%BD%93/" class="tag-item">智能体</a>
+      
+      <a href="/tags/%E6%95%99%E7%A8%8B/" class="tag-item">教程</a>
+      
+      <a href="/tags/%E5%A4%8D%E7%9B%98/" class="tag-item">复盘</a>
+      
+      <a href="/tags/%E8%87%AA%E5%8A%A8%E5%8C%96/" class="tag-item">自动化</a>
+      
+      <a href="/tags/%E5%B7%A5%E7%A8%8B%E5%8C%96/" class="tag-item">工程化</a>
+      
+      <a href="/tags/%E6%B5%8F%E8%A7%88%E5%99%A8%E8%87%AA%E5%8A%A8%E5%8C%96/" class="tag-item">浏览器自动化</a>
+      
+      <a href="/tags/%E5%AE%9A%E6%97%B6%E4%BB%BB%E5%8A%A1/" class="tag-item">定时任务</a>
+      
+      <a href="/tags/%E7%8A%B6%E6%80%81%E6%9C%BA/" class="tag-item">状态机</a>
+      
+      <a href="/tags/Tampermonkey/" class="tag-item">Tampermonkey</a>
+      
+      <a href="/tags/PowerShell/" class="tag-item">PowerShell</a>
+      
+      <a href="/tags/%E5%8F%AF%E8%A7%82%E6%B5%8B%E6%80%A7/" class="tag-item">可观测性</a>
+      
+      <a href="/tags/%E5%AE%B9%E9%94%99/" class="tag-item">容错</a>
+      
+      <a href="/tags/ZCode/" class="tag-item">ZCode</a>
+      
+      <a href="/tags/FastAPI/" class="tag-item">FastAPI</a>
+      
+      <a href="/tags/Vue3/" class="tag-item">Vue3</a>
+      
+      <a href="/tags/%E7%8B%AC%E7%AB%8B%E5%BC%80%E5%8F%91/" class="tag-item">独立开发</a>
+      
+      <a href="/tags/FSRS/" class="tag-item">FSRS</a>
+      
+      <a href="/tags/%E8%AE%B0%E5%BF%86%E7%AE%97%E6%B3%95/" class="tag-item">记忆算法</a>
+      
+      <a href="/tags/%E6%95%B0%E6%8D%AE%E7%AE%A1%E9%81%93/" class="tag-item">数据管道</a>
+      
+      <a href="/tags/AI-%E6%89%B9%E6%94%B9/" class="tag-item">AI 批改</a>
+      
+      <a href="/tags/ADB/" class="tag-item">ADB</a>
+      
+      <a href="/tags/OCR/" class="tag-item">OCR</a>
+      
+      <a href="/tags/PaddleOCR/" class="tag-item">PaddleOCR</a>
+      
+      <a href="/tags/%E7%A7%BB%E5%8A%A8%E7%AB%AF%E8%87%AA%E5%8A%A8%E5%8C%96/" class="tag-item">移动端自动化</a>
+      
+      <a href="/tags/drawio/" class="tag-item">drawio</a>
+      
+      <a href="/tags/TypeScript/" class="tag-item">TypeScript</a>
+      
+      <a href="/tags/%E6%80%9D%E7%BB%B4%E5%AF%BC%E5%9B%BE/" class="tag-item">思维导图</a>
+      
+      <a href="/tags/Electron/" class="tag-item">Electron</a>
+      
+      <a href="/tags/%E4%BA%8C%E6%AC%A1%E5%BC%80%E5%8F%91/" class="tag-item">二次开发</a>
+      
+      <a href="/tags/%E8%B0%83%E5%BA%A6%E5%99%A8/" class="tag-item">调度器</a>
+      
+      <a href="/tags/%E7%8A%B6%E6%80%81%E6%8C%81%E4%B9%85%E5%8C%96/" class="tag-item">状态持久化</a>
+      
+      <a href="/tags/%E7%9C%8B%E9%97%A8%E7%8B%97/" class="tag-item">看门狗</a>
+      
+      <a href="/tags/Flask/" class="tag-item">Flask</a>
+      
+      <a href="/tags/%E8%BF%90%E7%BB%B4/" class="tag-item">运维</a>
+      
+      <a href="/tags/%E5%8D%9A%E5%AE%A2/" class="tag-item">博客</a>
+      
+      <a href="/tags/Hexo/" class="tag-item">Hexo</a>
+      
+      <a href="/tags/OpenTenBase/" class="tag-item">OpenTenBase</a>
+      
+      <a href="/tags/%E5%88%86%E5%B8%83%E5%BC%8F%E6%95%B0%E6%8D%AE%E5%BA%93/" class="tag-item">分布式数据库</a>
+      
+      <a href="/tags/PostgreSQL/" class="tag-item">PostgreSQL</a>
+      
+      <a href="/tags/Ubuntu/" class="tag-item">Ubuntu</a>
+      
+      <a href="/tags/%E6%BA%90%E7%A0%81%E7%BC%96%E8%AF%91/" class="tag-item">源码编译</a>
+      
+      <a href="/tags/Python/" class="tag-item">Python</a>
+      
+      <a href="/tags/%E6%95%B0%E6%8D%AE%E5%88%86%E6%9E%90/" class="tag-item">数据分析</a>
+      
+      <a href="/tags/Pandas/" class="tag-item">Pandas</a>
+      
+      <a href="/tags/%E5%8F%AF%E8%A7%86%E5%8C%96/" class="tag-item">可视化</a>
+      
+      <a href="/tags/%E5%85%A5%E9%97%A8%E6%95%99%E7%A8%8B/" class="tag-item">入门教程</a>
+      
+      <a href="/tags/QQ-%E6%9C%BA%E5%99%A8%E4%BA%BA/" class="tag-item">QQ 机器人</a>
+      
+      <a href="/tags/DeepSeek/" class="tag-item">DeepSeek</a>
+      
+      <a href="/tags/OneBot/" class="tag-item">OneBot</a>
+      
+      <a href="/tags/%E5%B7%A5%E5%85%B7%E8%B0%83%E7%94%A8/" class="tag-item">工具调用</a>
+      
+      <a href="/tags/%E9%83%A8%E7%BD%B2/" class="tag-item">部署</a>
+      
+      <a href="/tags/%E9%98%BF%E9%87%8C%E4%BA%91/" class="tag-item">阿里云</a>
+      
+      <a href="/tags/NapCat/" class="tag-item">NapCat</a>
+      
+      <a href="/tags/systemd/" class="tag-item">systemd</a>
+      
+      <a href="/tags/Docker/" class="tag-item">Docker</a>
+      
+      <a href="/tags/%E6%8A%80%E6%9C%AF%E6%96%87%E6%A1%A3/" class="tag-item">技术文档</a>
+      
+      <a href="/tags/Spring-Boot/" class="tag-item">Spring Boot</a>
+      
+      <a href="/tags/%E9%AB%98%E5%BE%B7%E5%9C%B0%E5%9B%BE/" class="tag-item">高德地图</a>
+      
+      <a href="/tags/Spring-AI/" class="tag-item">Spring AI</a>
+      
+      <a href="/tags/%E5%85%A8%E6%A0%88%E9%A1%B9%E7%9B%AE/" class="tag-item">全栈项目</a>
+      
+    </div>
+  </div>
+  
+</aside>
+
+  </div>
+
+  <footer class="site-footer">
+  <div class="footer-container">
+    <div class="footer-main">
+      <div class="footer-brand">
+        <p class="footer-title">LZH Code Blog<span class="logo-dot">.</span></p>
+        <p class="footer-desc">一个专注于编程实践、技术分享与个人成长的博客。</p>
+      </div>
+      <nav class="footer-nav">
+        
+        <a href="/">首页</a>
+        
+        <a href="/archives/">归档</a>
+        
+        <a href="/categories/">分类</a>
+        
+        <a href="/tags/">标签</a>
+        
+        <a href="/portfolio/">作品集</a>
+        
+        <a href="/about/">关于</a>
+        
+      </nav>
+    </div>
+    <p class="footer-copyright">
+      © 2026 LZH · Powered by Hexo · Claude 暖纸设计
+    </p>
+  </div>
+</footer>
+
+  <button class="back-to-top" id="backToTop" aria-label="返回顶部" onclick="scrollToTop()">↑</button>
+<script src="/js/main.js"></script>
+
+</body>
+</html>

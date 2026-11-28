@@ -60,6 +60,292 @@
         
         <article class="article-card">
   <h2 class="article-title">
+    <a href="/2026/11/23/automation-projects-recap-2026/">从抢鼠标垫到 QQ 机器人：最近四个自动化项目的共同课题</a>
+  </h2>
+  
+  <p class="article-summary">这段时间做了四个看起来毫不相干的东西：一个限时抢鼠标垫的脚本、一个直播间福袋脚本、一个六级备考网站、一个 QQ 聊天机器人。它们的技术栈、运行环境、失败方式都不一样，但把代码摊开看，解决的是同一组问题。 一、四个项目，四张面孔 项目 运行环境 核心动作 最大的不确定性 鼠标垫抢领 两个浏览器 + 本地控制台 到点发请求…</p>
+  <div class="article-meta">
+    <span class="meta-item">2026-11-23</span>
+    
+    <span class="meta-item">
+      <a href="/categories/%E9%9A%8F%E7%AC%94/">随笔</a>
+    </span>
+    
+  </div>
+  
+  <div class="article-tags">
+    
+    <a href="/tags/AI-Agent/" class="tag-link">AI Agent</a>
+    
+    <a href="/tags/%E5%A4%8D%E7%9B%98/" class="tag-link">复盘</a>
+    
+    <a href="/tags/%E8%87%AA%E5%8A%A8%E5%8C%96/" class="tag-link">自动化</a>
+    
+    <a href="/tags/%E5%B7%A5%E7%A8%8B%E5%8C%96/" class="tag-link">工程化</a>
+    
+  </div>
+  
+</article>
+
+        
+        <article class="article-card">
+  <h2 class="article-title">
+    <a href="/2026/11/17/qqai-deploy-aliyun-02/">Agent 实战：QQai 上云 —— NapCat、systemd 与一台 2 核 2G 的服务器</a>
+  </h2>
+  
+  <p class="article-summary">机器人这东西，本地跑通只完成了一半。电脑一合盖、一断网、一重启，它就下线了。上篇讲机器人的架构与边界，这篇讲部署：为什么是 2 核 2G、怎么打包、怎么扫码、怎么用 systemd 守护、怎么在不暴露 3001&#x2F;6099 的前提下让它 24 小时在线，以及那些部署时才会遇到的坑。 一、为什么要把机器人搬上云本…</p>
+  <div class="article-meta">
+    <span class="meta-item">2026-11-17</span>
+    
+    <span class="meta-item">
+      <a href="/categories/%E9%A1%B9%E7%9B%AE%E5%AE%9E%E6%88%98/">项目实战</a> / <a href="/categories/%E9%A1%B9%E7%9B%AE%E5%AE%9E%E6%88%98/AI/">AI</a>
+    </span>
+    
+  </div>
+  
+  <div class="article-tags">
+    
+    <a href="/tags/%E9%83%A8%E7%BD%B2/" class="tag-link">部署</a>
+    
+    <a href="/tags/%E9%98%BF%E9%87%8C%E4%BA%91/" class="tag-link">阿里云</a>
+    
+    <a href="/tags/NapCat/" class="tag-link">NapCat</a>
+    
+    <a href="/tags/systemd/" class="tag-link">systemd</a>
+    
+    <a href="/tags/Docker/" class="tag-link">Docker</a>
+    
+  </div>
+  
+</article>
+
+        
+        <article class="article-card">
+  <h2 class="article-title">
+    <a href="/2026/11/11/qqai-deepseek-bot-01/">Agent 实战：QQai —— 把 DeepSeek 接进 QQ，难点不在 API</a>
+  </h2>
+  
+  <p class="article-summary">把大模型接进 QQ，最不缺的就是「能跑起来」的教程：装个框架、填个 Key、扫码登录，半小时就能让机器人在群里回一句「你好」。但要让它在群里长期活着，问题会一个接一个：谁可以私聊、谁可以 @ 它、上下文保留多久、工具能不能乱调、网页内容会不会把系统提示注入掉、API 额度会不会被陌生人刷光。这篇复盘 QQai 的架构与…</p>
+  <div class="article-meta">
+    <span class="meta-item">2026-11-11</span>
+    
+    <span class="meta-item">
+      <a href="/categories/%E9%A1%B9%E7%9B%AE%E5%AE%9E%E6%88%98/">项目实战</a> / <a href="/categories/%E9%A1%B9%E7%9B%AE%E5%AE%9E%E6%88%98/AI/">AI</a>
+    </span>
+    
+  </div>
+  
+  <div class="article-tags">
+    
+    <a href="/tags/AI-Agent/" class="tag-link">AI Agent</a>
+    
+    <a href="/tags/QQ-%E6%9C%BA%E5%99%A8%E4%BA%BA/" class="tag-link">QQ 机器人</a>
+    
+    <a href="/tags/DeepSeek/" class="tag-link">DeepSeek</a>
+    
+    <a href="/tags/OneBot/" class="tag-link">OneBot</a>
+    
+    <a href="/tags/%E5%B7%A5%E5%85%B7%E8%B0%83%E7%94%A8/" class="tag-link">工具调用</a>
+    
+  </div>
+  
+</article>
+
+        
+        <article class="article-card">
+  <h2 class="article-title">
+    <a href="/2026/11/05/douyin-fudai-bot-02/">让福袋脚本稳定跑下去：调度、限速、状态与看门狗</a>
+  </h2>
+  
+  <p class="article-summary">上篇讲「怎么看见、怎么判断」，这篇讲「怎么让它连续跑」。一个直播间脚本跑到凌晨三点，真正的问题通常不是 OCR 认错了一个字，而是进程死了没人拉、状态丢了、开奖房间找不到、手机断连了、或者操作太频繁被平台限制。 一、单房间循环不够：多房间的「回房收结果」福袋的机制决定了你不能只待在一个房间： 房间 A 的福袋 3 分钟…</p>
+  <div class="article-meta">
+    <span class="meta-item">2026-11-05</span>
+    
+    <span class="meta-item">
+      <a href="/categories/%E9%A1%B9%E7%9B%AE%E5%AE%9E%E6%88%98/">项目实战</a> / <a href="/categories/%E9%A1%B9%E7%9B%AE%E5%AE%9E%E6%88%98/%E8%87%AA%E5%8A%A8%E5%8C%96/">自动化</a>
+    </span>
+    
+  </div>
+  
+  <div class="article-tags">
+    
+    <a href="/tags/%E8%B0%83%E5%BA%A6%E5%99%A8/" class="tag-link">调度器</a>
+    
+    <a href="/tags/%E7%8A%B6%E6%80%81%E6%8C%81%E4%B9%85%E5%8C%96/" class="tag-link">状态持久化</a>
+    
+    <a href="/tags/%E7%9C%8B%E9%97%A8%E7%8B%97/" class="tag-link">看门狗</a>
+    
+    <a href="/tags/Flask/" class="tag-link">Flask</a>
+    
+    <a href="/tags/%E8%BF%90%E7%BB%B4/" class="tag-link">运维</a>
+    
+  </div>
+  
+</article>
+
+        
+        <article class="article-card">
+  <h2 class="article-title">
+    <a href="/2026/10/30/douyin-fudai-bot-01/">手机当执行器：ADB + OCR 的直播间福袋脚本（上）</a>
+  </h2>
+  
+  <p class="article-summary">先说清楚：这不是从零写的项目。上游是 GitHub 上的 douyin_guaji（B 站叼哥的开源版本），我保留它的 ADB + OCR 主流程，在它上面重写了多房间调度、状态持久化、监控面板和看门狗。这篇文章只讨论工程结构，不提供绕过平台风控的做法；这类自动化是否允许，取决于平台规则，请自行判断。 一、直播间福袋为…</p>
+  <div class="article-meta">
+    <span class="meta-item">2026-10-30</span>
+    
+    <span class="meta-item">
+      <a href="/categories/%E9%A1%B9%E7%9B%AE%E5%AE%9E%E6%88%98/">项目实战</a> / <a href="/categories/%E9%A1%B9%E7%9B%AE%E5%AE%9E%E6%88%98/%E8%87%AA%E5%8A%A8%E5%8C%96/">自动化</a>
+    </span>
+    
+  </div>
+  
+  <div class="article-tags">
+    
+    <a href="/tags/%E7%8A%B6%E6%80%81%E6%9C%BA/" class="tag-link">状态机</a>
+    
+    <a href="/tags/ADB/" class="tag-link">ADB</a>
+    
+    <a href="/tags/OCR/" class="tag-link">OCR</a>
+    
+    <a href="/tags/PaddleOCR/" class="tag-link">PaddleOCR</a>
+    
+    <a href="/tags/%E7%A7%BB%E5%8A%A8%E7%AB%AF%E8%87%AA%E5%8A%A8%E5%8C%96/" class="tag-link">移动端自动化</a>
+    
+  </div>
+  
+</article>
+
+        
+        <article class="article-card">
+  <h2 class="article-title">
+    <a href="/2026/10/24/cet6-practice-site-02/">六级备考网站（下）：FSRS-6、真题数据管道与 AI 批改</a>
+  </h2>
+  
+  <p class="article-summary">上篇讲产品拆解和架构，这篇进入四个真正难的部分：每个单词独立的遗忘曲线怎么算、76 套真题怎么变成可重跑的数据、AI 批改怎么从「一段评语」变成结构化评分，以及一个单用户站点怎么部署、备份和恢复。 一、为什么不用固定间隔最早的版本用的是最朴素的艾宾浩斯表格：第 1 天、第 2 天、第 4 天、第 7 天、第 15 天。…</p>
+  <div class="article-meta">
+    <span class="meta-item">2026-10-24</span>
+    
+    <span class="meta-item">
+      <a href="/categories/%E9%A1%B9%E7%9B%AE%E5%AE%9E%E6%88%98/">项目实战</a> / <a href="/categories/%E9%A1%B9%E7%9B%AE%E5%AE%9E%E6%88%98/AI/">AI</a>
+    </span>
+    
+  </div>
+  
+  <div class="article-tags">
+    
+    <a href="/tags/FastAPI/" class="tag-link">FastAPI</a>
+    
+    <a href="/tags/FSRS/" class="tag-link">FSRS</a>
+    
+    <a href="/tags/%E8%AE%B0%E5%BF%86%E7%AE%97%E6%B3%95/" class="tag-link">记忆算法</a>
+    
+    <a href="/tags/%E6%95%B0%E6%8D%AE%E7%AE%A1%E9%81%93/" class="tag-link">数据管道</a>
+    
+    <a href="/tags/AI-%E6%89%B9%E6%94%B9/" class="tag-link">AI 批改</a>
+    
+  </div>
+  
+</article>
+
+        
+        <article class="article-card">
+  <h2 class="article-title">
+    <a href="/2026/10/18/cet6-practice-site-01/">Agent 实战：我用 ZCode 从零搭了一个六级备考网站（上）</a>
+  </h2>
+  
+  <p class="article-summary">最初的起意只有一句话：我想按自己的节奏刷六级真题、背单词，并且让 AI 按六级标准批改作文和翻译。后来它长成了一个完整的个人备考站：历年真题、每日单词、听力、130 分钟模考、AI 批改、成绩曲线，手机还能装成 PWA。这篇文章复盘产品拆解、技术选型和 Agent 协作方式；算法和数据管道放在下篇。 一、一句话需求，拆…</p>
+  <div class="article-meta">
+    <span class="meta-item">2026-10-18</span>
+    
+    <span class="meta-item">
+      <a href="/categories/%E9%A1%B9%E7%9B%AE%E5%AE%9E%E6%88%98/">项目实战</a> / <a href="/categories/%E9%A1%B9%E7%9B%AE%E5%AE%9E%E6%88%98/AI/">AI</a>
+    </span>
+    
+  </div>
+  
+  <div class="article-tags">
+    
+    <a href="/tags/AI-Agent/" class="tag-link">AI Agent</a>
+    
+    <a href="/tags/ZCode/" class="tag-link">ZCode</a>
+    
+    <a href="/tags/FastAPI/" class="tag-link">FastAPI</a>
+    
+    <a href="/tags/Vue3/" class="tag-link">Vue3</a>
+    
+    <a href="/tags/%E7%8B%AC%E7%AB%8B%E5%BC%80%E5%8F%91/" class="tag-link">独立开发</a>
+    
+  </div>
+  
+</article>
+
+        
+        <article class="article-card">
+  <h2 class="article-title">
+    <a href="/2026/10/12/blue-star-mousepad-claim-02/">双浏览器、心跳与兜底：蓝色星原鼠标垫自动领取脚本（下）</a>
+  </h2>
+  
+  <p class="article-summary">上篇讲的是怎么把一枪打准：时钟校准、触发窗口、请求节奏、失败分类。这篇讲怎么确保这一枪一定有人开：两个浏览器怎么协同、控制台怎么做五步检查、心跳和实时画面怎么兜底，以及活动当天真正出问题时怎么定位。 一、为什么是两个执行端两个账号必须分别待在自己的浏览器里： 账号 浏览器 执行方式 我的号 Ego 本地 Node 脚本…</p>
+  <div class="article-meta">
+    <span class="meta-item">2026-10-12</span>
+    
+    <span class="meta-item">
+      <a href="/categories/%E9%A1%B9%E7%9B%AE%E5%AE%9E%E6%88%98/">项目实战</a> / <a href="/categories/%E9%A1%B9%E7%9B%AE%E5%AE%9E%E6%88%98/%E8%87%AA%E5%8A%A8%E5%8C%96/">自动化</a>
+    </span>
+    
+  </div>
+  
+  <div class="article-tags">
+    
+    <a href="/tags/%E6%B5%8F%E8%A7%88%E5%99%A8%E8%87%AA%E5%8A%A8%E5%8C%96/" class="tag-link">浏览器自动化</a>
+    
+    <a href="/tags/Tampermonkey/" class="tag-link">Tampermonkey</a>
+    
+    <a href="/tags/PowerShell/" class="tag-link">PowerShell</a>
+    
+    <a href="/tags/%E5%8F%AF%E8%A7%82%E6%B5%8B%E6%80%A7/" class="tag-link">可观测性</a>
+    
+    <a href="/tags/%E5%AE%B9%E9%94%99/" class="tag-link">容错</a>
+    
+  </div>
+  
+</article>
+
+        
+        <article class="article-card">
+  <h2 class="article-title">
+    <a href="/2026/10/06/blue-star-mousepad-claim-01/">把 12:00 的开抢做成一条状态机：蓝色星原鼠标垫自动领取脚本（上）</a>
+  </h2>
+  
+  <p class="article-summary">限时实物领取的本质，是一个窗口只有几秒的分布式系统问题：你的时钟不一定准，浏览器不一定在前台，接口不一定按预期返回，而库存只有一个。这篇记录我为一个活动写的自动领取脚本——不是「写个循环点按钮」，而是把时间校准、请求节奏、失败分类和可观测性逐层拆开。 一、需求与约束活动页面里有一个实物鼠标垫，数量有限，到点开放领取。需…</p>
+  <div class="article-meta">
+    <span class="meta-item">2026-10-06</span>
+    
+    <span class="meta-item">
+      <a href="/categories/%E9%A1%B9%E7%9B%AE%E5%AE%9E%E6%88%98/">项目实战</a> / <a href="/categories/%E9%A1%B9%E7%9B%AE%E5%AE%9E%E6%88%98/%E8%87%AA%E5%8A%A8%E5%8C%96/">自动化</a>
+    </span>
+    
+  </div>
+  
+  <div class="article-tags">
+    
+    <a href="/tags/%E5%B7%A5%E7%A8%8B%E5%8C%96/" class="tag-link">工程化</a>
+    
+    <a href="/tags/%E6%B5%8F%E8%A7%88%E5%99%A8%E8%87%AA%E5%8A%A8%E5%8C%96/" class="tag-link">浏览器自动化</a>
+    
+    <a href="/tags/%E5%AE%9A%E6%97%B6%E4%BB%BB%E5%8A%A1/" class="tag-link">定时任务</a>
+    
+    <a href="/tags/%E7%8A%B6%E6%80%81%E6%9C%BA/" class="tag-link">状态机</a>
+    
+    <a href="/tags/Tampermonkey/" class="tag-link">Tampermonkey</a>
+    
+  </div>
+  
+</article>
+
+        
+        <article class="article-card">
+  <h2 class="article-title">
     <a href="/2026/10/04/trip-agent-tech-doc-02-region-transfer-security/">畅游 TripAgent 技术文档（二）：大区域目的地体系、落地交通与工程化加固</a>
   </h2>
   
@@ -77,11 +363,11 @@
     
     <a href="/tags/AI-Agent/" class="tag-link">AI Agent</a>
     
+    <a href="/tags/Vue3/" class="tag-link">Vue3</a>
+    
     <a href="/tags/%E6%8A%80%E6%9C%AF%E6%96%87%E6%A1%A3/" class="tag-link">技术文档</a>
     
     <a href="/tags/Spring-Boot/" class="tag-link">Spring Boot</a>
-    
-    <a href="/tags/Vue3/" class="tag-link">Vue3</a>
     
     <a href="/tags/%E9%AB%98%E5%BE%B7%E5%9C%B0%E5%9B%BE/" class="tag-link">高德地图</a>
     
@@ -90,194 +376,22 @@
 </article>
 
         
-        <article class="article-card">
-  <h2 class="article-title">
-    <a href="/2026/10/03/trip-agent-ai-travel-platform/">从 0 到上线：我用 Spring AI + Vue3 做了一个 AI 旅游预订平台「畅游 TripAgent」</a>
-  </h2>
-  
-  <p class="article-summary">起初只有一句话需求：「我想做一个旅游预订平台，可以给客户提供旅游行程、推荐旅游地点、预订机票、预订酒店」。一个多月后，它长成了这样——AI 行程规划、机票酒店预订、目的地推荐、露营攻略四大链路全部可用，AI 挂了还有规则引擎兜底，行程结果永远出得来。这篇文章复盘整个项目：架构、Agent 模式、真实数据链路、踩坑与部署…</p>
-  <div class="article-meta">
-    <span class="meta-item">2026-10-03</span>
-    
-    <span class="meta-item">
-      <a href="/categories/%E9%A1%B9%E7%9B%AE%E5%AE%9E%E6%88%98/">项目实战</a>
-    </span>
-    
-  </div>
-  
-  <div class="article-tags">
-    
-    <a href="/tags/AI-Agent/" class="tag-link">AI Agent</a>
-    
-    <a href="/tags/Spring-Boot/" class="tag-link">Spring Boot</a>
-    
-    <a href="/tags/Vue3/" class="tag-link">Vue3</a>
-    
-    <a href="/tags/Spring-AI/" class="tag-link">Spring AI</a>
-    
-    <a href="/tags/%E5%85%A8%E6%A0%88%E9%A1%B9%E7%9B%AE/" class="tag-link">全栈项目</a>
-    
-  </div>
-  
-</article>
-
-        
-        <article class="article-card">
-  <h2 class="article-title">
-    <a href="/2026/09/23/opentenbase-source-install-ubuntu-2204/">OpenTenBase 源码编译安装教程（Ubuntu 22.04 适配版 · 第 3 版）：从编译到分布式集群部署全记录</a>
-  </h2>
-  
-  <p class="article-summary">OpenTenBase 是腾讯开源的企业级分布式数据库，但官方支持列表里并没有 Ubuntu 22.04。这篇教程记录了在 Ubuntu 22.04 上从零开始源码编译、部署并验收一套单机分布式集群（1 个 GTM + 1 个 CN + 2 个 DN）的完整过程，重点是解决官方文档没有覆盖到的依赖与兼容性问题。全部命令…</p>
-  <div class="article-meta">
-    <span class="meta-item">2026-09-23</span>
-    
-    <span class="meta-item">
-      <a href="/categories/%E6%8A%80%E6%9C%AF%E6%95%99%E7%A8%8B/">技术教程</a> / <a href="/categories/%E6%8A%80%E6%9C%AF%E6%95%99%E7%A8%8B/%E6%95%B0%E6%8D%AE%E5%BA%93/">数据库</a>
-    </span>
-    
-  </div>
-  
-  <div class="article-tags">
-    
-    <a href="/tags/OpenTenBase/" class="tag-link">OpenTenBase</a>
-    
-    <a href="/tags/%E5%88%86%E5%B8%83%E5%BC%8F%E6%95%B0%E6%8D%AE%E5%BA%93/" class="tag-link">分布式数据库</a>
-    
-    <a href="/tags/PostgreSQL/" class="tag-link">PostgreSQL</a>
-    
-    <a href="/tags/Ubuntu/" class="tag-link">Ubuntu</a>
-    
-    <a href="/tags/%E6%BA%90%E7%A0%81%E7%BC%96%E8%AF%91/" class="tag-link">源码编译</a>
-    
-  </div>
-  
-</article>
-
-        
-        <article class="article-card">
-  <h2 class="article-title">
-    <a href="/2026/09/21/ai-agent-tutorial-01/">AI Agent 原理与技术教程（一）：核心定义、系统组成与运行机制</a>
-  </h2>
-  
-  <p class="article-summary">这是《AI Agent 原理与技术》系列教程的第一篇，从最核心的概念讲起：Agent 到底是什么、由哪些模块组成、如何运转、有哪些类型、适合什么场景。全文以「旅行预订 Agent」为贯穿示例，帮助建立对 Agent 系统的整体认知框架。 一、AI Agent 核心定义1. 广义定义（经典人工智能范畴）AI Agent（…</p>
-  <div class="article-meta">
-    <span class="meta-item">2026-09-21</span>
-    
-    <span class="meta-item">
-      <a href="/categories/%E6%8A%80%E6%9C%AF%E6%95%99%E7%A8%8B/">技术教程</a> / <a href="/categories/%E6%8A%80%E6%9C%AF%E6%95%99%E7%A8%8B/AI/">AI</a>
-    </span>
-    
-  </div>
-  
-  <div class="article-tags">
-    
-    <a href="/tags/AI-Agent/" class="tag-link">AI Agent</a>
-    
-    <a href="/tags/LLM/" class="tag-link">LLM</a>
-    
-    <a href="/tags/%E6%99%BA%E8%83%BD%E4%BD%93/" class="tag-link">智能体</a>
-    
-    <a href="/tags/%E6%95%99%E7%A8%8B/" class="tag-link">教程</a>
-    
-  </div>
-  
-</article>
-
-        
-        <article class="article-card">
-  <h2 class="article-title">
-    <a href="/2026/09/12/drawio-mindmap-ai-secondary-development/">把 drawio 二开成 AI 思维导图工具：架构设计与踩坑实录</a>
-  </h2>
-  
-  <p class="article-summary">把 drawio 二开成 AI 思维导图工具：架构设计与踩坑实录 最近完成了一个对个人意义比较大的项目：MindmapAI——基于 drawio 二次开发的AI 思维导图&#x2F;思考图工具。给它一个主题、一篇文章、一个链接甚至一份 Word&#x2F;PDF文档，它能提炼要点、自我评审，然后在画布上自动画出一张结构…</p>
-  <div class="article-meta">
-    <span class="meta-item">2026-09-12</span>
-    
-    <span class="meta-item">
-      <a href="/categories/%E9%A1%B9%E7%9B%AE%E5%AE%9E%E6%88%98/">项目实战</a> / <a href="/categories/%E9%A1%B9%E7%9B%AE%E5%AE%9E%E6%88%98/%E5%89%8D%E7%AB%AF/">前端</a>
-    </span>
-    
-  </div>
-  
-  <div class="article-tags">
-    
-    <a href="/tags/AI-Agent/" class="tag-link">AI Agent</a>
-    
-    <a href="/tags/drawio/" class="tag-link">drawio</a>
-    
-    <a href="/tags/TypeScript/" class="tag-link">TypeScript</a>
-    
-    <a href="/tags/%E6%80%9D%E7%BB%B4%E5%AF%BC%E5%9B%BE/" class="tag-link">思维导图</a>
-    
-    <a href="/tags/Electron/" class="tag-link">Electron</a>
-    
-    <a href="/tags/%E4%BA%8C%E6%AC%A1%E5%BC%80%E5%8F%91/" class="tag-link">二次开发</a>
-    
-  </div>
-  
-</article>
-
-        
-        <article class="article-card">
-  <h2 class="article-title">
-    <a href="/2026/09/01/python-data-analysis-tutorial/">Python 数据分析入门指南 - 从零基础到实战项目</a>
-  </h2>
-  
-  <p class="article-summary">Python 数据分析入门指南 - 从零基础到实战项目 本文是一份完整的数据分析入门教程，适合零基础学习者。通过一个真实的电商数据分析项目，带你掌握 Python 数据分析的核心技能。 目录 环境搭建 数据加载与探索 数据清洗 数据分析 数据可视化 实战项目 总结与进阶 环境搭建安装 Python首先确保你安装了 Py…</p>
-  <div class="article-meta">
-    <span class="meta-item">2026-09-01</span>
-    
-    <span class="meta-item">
-      <a href="/categories/%E7%BC%96%E7%A8%8B%E6%95%99%E7%A8%8B/">编程教程</a> / <a href="/categories/%E7%BC%96%E7%A8%8B%E6%95%99%E7%A8%8B/Python/">Python</a> / <a href="/categories/%E7%BC%96%E7%A8%8B%E6%95%99%E7%A8%8B/Python/%E6%95%B0%E6%8D%AE%E5%88%86%E6%9E%90/">数据分析</a>
-    </span>
-    
-  </div>
-  
-  <div class="article-tags">
-    
-    <a href="/tags/Python/" class="tag-link">Python</a>
-    
-    <a href="/tags/%E6%95%B0%E6%8D%AE%E5%88%86%E6%9E%90/" class="tag-link">数据分析</a>
-    
-    <a href="/tags/Pandas/" class="tag-link">Pandas</a>
-    
-    <a href="/tags/%E5%8F%AF%E8%A7%86%E5%8C%96/" class="tag-link">可视化</a>
-    
-    <a href="/tags/%E5%85%A5%E9%97%A8%E6%95%99%E7%A8%8B/" class="tag-link">入门教程</a>
-    
-  </div>
-  
-</article>
-
-        
-        <article class="article-card">
-  <h2 class="article-title">
-    <a href="/2026/09/01/hello-world/">欢迎来到 LZH Code Blog</a>
-  </h2>
-  
-  <p class="article-summary">这里是我的个人技术博客，主要记录编程实践、学习笔记和日常思考。 我会在这里持续分享遇到的问题、解决方案，以及一路学习和成长的过程。希望这些内容也能为正在探索技术的你带来一点帮助。 新的文章正在准备中，欢迎常来看看。</p>
-  <div class="article-meta">
-    <span class="meta-item">2026-09-01</span>
-    
-    <span class="meta-item">
-      <a href="/categories/%E9%9A%8F%E7%AC%94/">随笔</a>
-    </span>
-    
-  </div>
-  
-  <div class="article-tags">
-    
-    <a href="/tags/%E5%8D%9A%E5%AE%A2/" class="tag-link">博客</a>
-    
-    <a href="/tags/Hexo/" class="tag-link">Hexo</a>
-    
-  </div>
-  
-</article>
-
-        
       </div>
 
+      
+      <div class="pagination" id="pagination">
+        
+        
+        <a class="page-link active"
+           href="/">1</a>
+        
+        <a class="page-link "
+           href="/2/">2</a>
+        
+        
+        <a class="page-link" href="/2/" aria-label="下一页">›</a>
+        
+      </div>
       
     </main>
 
@@ -290,7 +404,7 @@
     <h3 class="profile-name">LZH</h3>
     <p class="profile-desc">热爱编程，分享技术笔记</p>
     <div class="profile-stats">
-      <span class="stat-value">7</span>
+      <span class="stat-value">16</span>
       <span class="stat-label">篇文章</span>
     </div>
   </div>
@@ -302,27 +416,27 @@
       
       <li class="hot-article-item">
         <span class="article-rank">01</span>
-        <a href="/2026/10/04/trip-agent-tech-doc-02-region-transfer-security/" class="hot-article-title">畅游 TripAgent 技术文档（二）：大区域目的地体系、落地交通与工程化加固</a>
+        <a href="/2026/11/23/automation-projects-recap-2026/" class="hot-article-title">从抢鼠标垫到 QQ 机器人：最近四个自动化项目的共同课题</a>
       </li>
       
       <li class="hot-article-item">
         <span class="article-rank">02</span>
-        <a href="/2026/10/03/trip-agent-ai-travel-platform/" class="hot-article-title">从 0 到上线：我用 Spring AI + Vue3 做了一个 AI 旅游预订平台「畅游 TripAgent」</a>
+        <a href="/2026/11/17/qqai-deploy-aliyun-02/" class="hot-article-title">Agent 实战：QQai 上云 —— NapCat、systemd 与一台 2 核 2G 的服务器</a>
       </li>
       
       <li class="hot-article-item">
         <span class="article-rank">03</span>
-        <a href="/2026/09/23/opentenbase-source-install-ubuntu-2204/" class="hot-article-title">OpenTenBase 源码编译安装教程（Ubuntu 22.04 适配版 · 第 3 版）：从编译到分布式集群部署全记录</a>
+        <a href="/2026/11/11/qqai-deepseek-bot-01/" class="hot-article-title">Agent 实战：QQai —— 把 DeepSeek 接进 QQ，难点不在 API</a>
       </li>
       
       <li class="hot-article-item">
         <span class="article-rank">04</span>
-        <a href="/2026/09/21/ai-agent-tutorial-01/" class="hot-article-title">AI Agent 原理与技术教程（一）：核心定义、系统组成与运行机制</a>
+        <a href="/2026/11/05/douyin-fudai-bot-02/" class="hot-article-title">让福袋脚本稳定跑下去：调度、限速、状态与看门狗</a>
       </li>
       
       <li class="hot-article-item">
         <span class="article-rank">05</span>
-        <a href="/2026/09/12/drawio-mindmap-ai-secondary-development/" class="hot-article-title">把 drawio 二开成 AI 思维导图工具：架构设计与踩坑实录</a>
+        <a href="/2026/10/30/douyin-fudai-bot-01/" class="hot-article-title">手机当执行器：ADB + OCR 的直播间福袋脚本（上）</a>
       </li>
       
     </ul>
@@ -344,21 +458,14 @@
       <li class="category-item">
         <a href="/categories/%E9%9A%8F%E7%AC%94/">
           <span>随笔</span>
-          <span class="category-count">1</span>
+          <span class="category-count">2</span>
         </a>
       </li>
       
       <li class="category-item">
         <a href="/categories/%E9%A1%B9%E7%9B%AE%E5%AE%9E%E6%88%98/">
           <span>项目实战</span>
-          <span class="category-count">3</span>
-        </a>
-      </li>
-      
-      <li class="category-item">
-        <a href="/categories/%E7%BC%96%E7%A8%8B%E6%95%99%E7%A8%8B/">
-          <span>编程教程</span>
-          <span class="category-count">1</span>
+          <span class="category-count">11</span>
         </a>
       </li>
       
@@ -370,6 +477,20 @@
       </li>
       
       <li class="category-item">
+        <a href="/categories/%E9%A1%B9%E7%9B%AE%E5%AE%9E%E6%88%98/%E5%89%8D%E7%AB%AF/">
+          <span>前端</span>
+          <span class="category-count">1</span>
+        </a>
+      </li>
+      
+      <li class="category-item">
+        <a href="/categories/%E9%A1%B9%E7%9B%AE%E5%AE%9E%E6%88%98/%E8%87%AA%E5%8A%A8%E5%8C%96/">
+          <span>自动化</span>
+          <span class="category-count">4</span>
+        </a>
+      </li>
+      
+      <li class="category-item">
         <a href="/categories/%E6%8A%80%E6%9C%AF%E6%95%99%E7%A8%8B/%E6%95%B0%E6%8D%AE%E5%BA%93/">
           <span>数据库</span>
           <span class="category-count">1</span>
@@ -377,9 +498,16 @@
       </li>
       
       <li class="category-item">
-        <a href="/categories/%E9%A1%B9%E7%9B%AE%E5%AE%9E%E6%88%98/%E5%89%8D%E7%AB%AF/">
-          <span>前端</span>
+        <a href="/categories/%E7%BC%96%E7%A8%8B%E6%95%99%E7%A8%8B/">
+          <span>编程教程</span>
           <span class="category-count">1</span>
+        </a>
+      </li>
+      
+      <li class="category-item">
+        <a href="/categories/%E9%A1%B9%E7%9B%AE%E5%AE%9E%E6%88%98/AI/">
+          <span>AI</span>
+          <span class="category-count">4</span>
         </a>
       </li>
       
@@ -414,9 +542,49 @@
       
       <a href="/tags/%E6%95%99%E7%A8%8B/" class="tag-item">教程</a>
       
-      <a href="/tags/%E5%8D%9A%E5%AE%A2/" class="tag-item">博客</a>
+      <a href="/tags/%E5%A4%8D%E7%9B%98/" class="tag-item">复盘</a>
       
-      <a href="/tags/Hexo/" class="tag-item">Hexo</a>
+      <a href="/tags/%E8%87%AA%E5%8A%A8%E5%8C%96/" class="tag-item">自动化</a>
+      
+      <a href="/tags/%E5%B7%A5%E7%A8%8B%E5%8C%96/" class="tag-item">工程化</a>
+      
+      <a href="/tags/%E6%B5%8F%E8%A7%88%E5%99%A8%E8%87%AA%E5%8A%A8%E5%8C%96/" class="tag-item">浏览器自动化</a>
+      
+      <a href="/tags/%E5%AE%9A%E6%97%B6%E4%BB%BB%E5%8A%A1/" class="tag-item">定时任务</a>
+      
+      <a href="/tags/%E7%8A%B6%E6%80%81%E6%9C%BA/" class="tag-item">状态机</a>
+      
+      <a href="/tags/Tampermonkey/" class="tag-item">Tampermonkey</a>
+      
+      <a href="/tags/PowerShell/" class="tag-item">PowerShell</a>
+      
+      <a href="/tags/%E5%8F%AF%E8%A7%82%E6%B5%8B%E6%80%A7/" class="tag-item">可观测性</a>
+      
+      <a href="/tags/%E5%AE%B9%E9%94%99/" class="tag-item">容错</a>
+      
+      <a href="/tags/ZCode/" class="tag-item">ZCode</a>
+      
+      <a href="/tags/FastAPI/" class="tag-item">FastAPI</a>
+      
+      <a href="/tags/Vue3/" class="tag-item">Vue3</a>
+      
+      <a href="/tags/%E7%8B%AC%E7%AB%8B%E5%BC%80%E5%8F%91/" class="tag-item">独立开发</a>
+      
+      <a href="/tags/FSRS/" class="tag-item">FSRS</a>
+      
+      <a href="/tags/%E8%AE%B0%E5%BF%86%E7%AE%97%E6%B3%95/" class="tag-item">记忆算法</a>
+      
+      <a href="/tags/%E6%95%B0%E6%8D%AE%E7%AE%A1%E9%81%93/" class="tag-item">数据管道</a>
+      
+      <a href="/tags/AI-%E6%89%B9%E6%94%B9/" class="tag-item">AI 批改</a>
+      
+      <a href="/tags/ADB/" class="tag-item">ADB</a>
+      
+      <a href="/tags/OCR/" class="tag-item">OCR</a>
+      
+      <a href="/tags/PaddleOCR/" class="tag-item">PaddleOCR</a>
+      
+      <a href="/tags/%E7%A7%BB%E5%8A%A8%E7%AB%AF%E8%87%AA%E5%8A%A8%E5%8C%96/" class="tag-item">移动端自动化</a>
       
       <a href="/tags/drawio/" class="tag-item">drawio</a>
       
@@ -428,15 +596,19 @@
       
       <a href="/tags/%E4%BA%8C%E6%AC%A1%E5%BC%80%E5%8F%91/" class="tag-item">二次开发</a>
       
-      <a href="/tags/Python/" class="tag-item">Python</a>
+      <a href="/tags/%E8%B0%83%E5%BA%A6%E5%99%A8/" class="tag-item">调度器</a>
       
-      <a href="/tags/%E6%95%B0%E6%8D%AE%E5%88%86%E6%9E%90/" class="tag-item">数据分析</a>
+      <a href="/tags/%E7%8A%B6%E6%80%81%E6%8C%81%E4%B9%85%E5%8C%96/" class="tag-item">状态持久化</a>
       
-      <a href="/tags/Pandas/" class="tag-item">Pandas</a>
+      <a href="/tags/%E7%9C%8B%E9%97%A8%E7%8B%97/" class="tag-item">看门狗</a>
       
-      <a href="/tags/%E5%8F%AF%E8%A7%86%E5%8C%96/" class="tag-item">可视化</a>
+      <a href="/tags/Flask/" class="tag-item">Flask</a>
       
-      <a href="/tags/%E5%85%A5%E9%97%A8%E6%95%99%E7%A8%8B/" class="tag-item">入门教程</a>
+      <a href="/tags/%E8%BF%90%E7%BB%B4/" class="tag-item">运维</a>
+      
+      <a href="/tags/%E5%8D%9A%E5%AE%A2/" class="tag-item">博客</a>
+      
+      <a href="/tags/Hexo/" class="tag-item">Hexo</a>
       
       <a href="/tags/OpenTenBase/" class="tag-item">OpenTenBase</a>
       
@@ -448,11 +620,37 @@
       
       <a href="/tags/%E6%BA%90%E7%A0%81%E7%BC%96%E8%AF%91/" class="tag-item">源码编译</a>
       
+      <a href="/tags/Python/" class="tag-item">Python</a>
+      
+      <a href="/tags/%E6%95%B0%E6%8D%AE%E5%88%86%E6%9E%90/" class="tag-item">数据分析</a>
+      
+      <a href="/tags/Pandas/" class="tag-item">Pandas</a>
+      
+      <a href="/tags/%E5%8F%AF%E8%A7%86%E5%8C%96/" class="tag-item">可视化</a>
+      
+      <a href="/tags/%E5%85%A5%E9%97%A8%E6%95%99%E7%A8%8B/" class="tag-item">入门教程</a>
+      
+      <a href="/tags/QQ-%E6%9C%BA%E5%99%A8%E4%BA%BA/" class="tag-item">QQ 机器人</a>
+      
+      <a href="/tags/DeepSeek/" class="tag-item">DeepSeek</a>
+      
+      <a href="/tags/OneBot/" class="tag-item">OneBot</a>
+      
+      <a href="/tags/%E5%B7%A5%E5%85%B7%E8%B0%83%E7%94%A8/" class="tag-item">工具调用</a>
+      
+      <a href="/tags/%E9%83%A8%E7%BD%B2/" class="tag-item">部署</a>
+      
+      <a href="/tags/%E9%98%BF%E9%87%8C%E4%BA%91/" class="tag-item">阿里云</a>
+      
+      <a href="/tags/NapCat/" class="tag-item">NapCat</a>
+      
+      <a href="/tags/systemd/" class="tag-item">systemd</a>
+      
+      <a href="/tags/Docker/" class="tag-item">Docker</a>
+      
       <a href="/tags/%E6%8A%80%E6%9C%AF%E6%96%87%E6%A1%A3/" class="tag-item">技术文档</a>
       
       <a href="/tags/Spring-Boot/" class="tag-item">Spring Boot</a>
-      
-      <a href="/tags/Vue3/" class="tag-item">Vue3</a>
       
       <a href="/tags/%E9%AB%98%E5%BE%B7%E5%9C%B0%E5%9B%BE/" class="tag-item">高德地图</a>
       

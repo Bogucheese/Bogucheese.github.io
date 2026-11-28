@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="一个专注于编程实践、技术分享与个人成长的博客。">
+  <meta name="keywords" content="编程, 技术博客, 前端, 后端, 学习笔记">
+  <title>Agent 实战：QQai 上云 —— NapCat、systemd 与一台 2 核 2G 的服务器 - LZH Code Blog</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400&family=Source+Serif+4:ital,wght@0,400;1,400&display=swap">
+  <link rel="stylesheet" href="/css/style.css">
+  
+<meta name="generator" content="Hexo 8.1.2"></head>
+
+<body>
+  <header class="site-header">
+  <div class="header-container">
+    <a href="/" class="logo">
+      LZH Code Blog<span class="logo-dot">.</span>
+    </a>
+    <nav class="header-nav">
+      
+      <a href="/" class="nav-link ">首页</a>
+      
+      <a href="/archives/" class="nav-link ">归档</a>
+      
+      <a href="/categories/" class="nav-link ">分类</a>
+      
+      <a href="/tags/" class="nav-link ">标签</a>
+      
+      <a href="/portfolio/" class="nav-link ">作品集</a>
+      
+      <a href="/about/" class="nav-link ">关于</a>
+      
+    </nav>
+    <form class="search-box" action="/" method="get" role="search">
+      <input type="search" name="search" class="search-input" placeholder="搜索文章…" aria-label="搜索文章">
+    </form>
+  </div>
+</header>
+
+
+  <div class="main-container">
+    <main class="content-left">
+      <article class="article-detail">
+        <header class="article-header">
+          <h1 class="article-title-detail">Agent 实战：QQai 上云 —— NapCat、systemd 与一台 2 核 2G 的服务器</h1>
+          <div class="article-meta article-meta-detail">
+            <span class="meta-item">2026-11-17</span>
+            
+            <span class="meta-item">
+              <a href="/categories/%E9%A1%B9%E7%9B%AE%E5%AE%9E%E6%88%98/">项目实战</a> / <a href="/categories/%E9%A1%B9%E7%9B%AE%E5%AE%9E%E6%88%98/AI/">AI</a>
+            </span>
+            
+            
+            <span class="meta-item">
+              <a href="/tags/%E9%83%A8%E7%BD%B2/">部署</a> · <a href="/tags/%E9%98%BF%E9%87%8C%E4%BA%91/">阿里云</a> · <a href="/tags/NapCat/">NapCat</a> · <a href="/tags/systemd/">systemd</a> · <a href="/tags/Docker/">Docker</a>
+            </span>
+            
+          </div>
+        </header>
+
+        <div class="article-body">
+          <blockquote>
+<p>机器人这东西，本地跑通只完成了一半。电脑一合盖、一断网、一重启，它就下线了。<br><a href="/2026/11/11/qqai-deepseek-bot-01/">上篇</a>讲机器人的架构与边界，这篇讲部署：为什么是 2 核 2G、怎么打包、怎么扫码、怎么用 systemd 守护、<br>怎么在不暴露 3001&#x2F;6099 的前提下让它 24 小时在线，以及那些部署时才会遇到的坑。</p>
+</blockquote>
+<h2 id="一、为什么要把机器人搬上云"><a href="#一、为什么要把机器人搬上云" class="headerlink" title="一、为什么要把机器人搬上云"></a>一、为什么要把机器人搬上云</h2><p>本地跑 QQai 有几个硬伤：</p>
+<ul>
+<li>电脑睡眠或关机，机器人就掉线；</li>
+<li>家庭宽带没有固定公网 IP，NapCat 的 WebUI 不方便远程访问；</li>
+<li>重启电脑后要手动拉起 NapCat、Python 进程、WebSocket；</li>
+<li>长期运行的日志、数据库、二维码都散在本地。</li>
+</ul>
+<p>云服务器的优势是稳定：固定 IP、7×24 在线、systemd 自动重启、快照备份。代价是要把安全边界做扎实，不能把 NapCat 的 WebUI 和 OneBot 端口直接暴露到公网。</p>
+<p>配置不需要很高。NapCat 是 Node 应用，bot.py 是 Python + WebSocket，DeepSeek 调用是出站请求。<strong>2 核 2G &#x2F; 40G</strong> 足够，但建议加 2G swap，避免内存峰值把进程 OOM 掉。</p>
+<h2 id="二、部署拓扑：只开一个端口"><a href="#二、部署拓扑：只开一个端口" class="headerlink" title="二、部署拓扑：只开一个端口"></a>二、部署拓扑：只开一个端口</h2><pre><code class="hljs text">公网
+  │
+  ├─ 安全组：只放行 22/tcp
+  │
+  ▼
+阿里云 ECS（Ubuntu 22.04 / 24.04）
+  ├─ Docker: NapCatQQ
+  │    ├─ 127.0.0.1:3001  OneBot WebSocket
+  │    └─ 127.0.0.1:6099  NapCat WebUI
+  └─ systemd: qqai-bot
+       └─ /opt/qqai/.venv/bin/python bot.py</code></pre>
+
+<p>关键点：</p>
+<ul>
+<li><strong>3001 和 6099 都只绑定 <code>127.0.0.1</code></strong>，公网无法直连；</li>
+<li>安全组只放行 22，其他端口一律不开；</li>
+<li>需要看 NapCat WebUI 时，用 SSH 隧道把 6099 映射到本地；</li>
+<li>bot.py 通过 <code>ws://127.0.0.1:3001</code> 连 NapCat，不经过公网。</li>
+</ul>
+<p>这样即使 OneBot 的 token 配错了，外部也连不上 3001；即使 WebUI 有漏洞，也得先拿到 SSH。</p>
+<h2 id="三、打包：不要把密钥和虚拟环境带上"><a href="#三、打包：不要把密钥和虚拟环境带上" class="headerlink" title="三、打包：不要把密钥和虚拟环境带上"></a>三、打包：不要把密钥和虚拟环境带上</h2><p>部署包只带代码和配置模板，不带本地的 <code>.env</code>、<code>.venv</code>、<code>data</code>、<code>napcat</code>：</p>
+<pre><code class="hljs bash">tar -czf QQai-deploy-$(<span class="hljs-built_in">date</span> +%Y%m%d).tar.gz \
+  --exclude=<span class="hljs-string">&#x27;.env&#x27;</span> --exclude=<span class="hljs-string">&#x27;.venv&#x27;</span> --exclude=<span class="hljs-string">&#x27;__pycache__&#x27;</span> \
+  --exclude=<span class="hljs-string">&#x27;data&#x27;</span> --exclude=<span class="hljs-string">&#x27;napcat&#x27;</span> --exclude=<span class="hljs-string">&#x27;.git*&#x27;</span> \
+  bot.py profiles.py share.py tools.py system_prompt.txt \
+  requirements.txt docker-compose.yml README.md DEPLOY_ALIYUN.md \
+  .env.example deploy</code></pre>
+
+<p>然后在阿里云控制台的「远程连接 → 文件上传」里把包传到服务器 <code>/root/</code>，执行：</p>
+<pre><code class="hljs bash"><span class="hljs-built_in">mkdir</span> -p /opt/qqai
+tar -xzf /root/QQai-deploy-*.tar.gz -C /opt/qqai
+<span class="hljs-built_in">sudo</span> bash /opt/qqai/deploy/remote-deploy.sh /root/QQai-deploy-*.tar.gz</code></pre>
+
+<p><code>remote-deploy.sh</code> 做这些事：</p>
+<ol>
+<li>安装 Docker、Docker Compose、Python 依赖；</li>
+<li>创建 2G swap；</li>
+<li>创建运行用户 <code>qqai</code>，把 <code>/opt/qqai</code> 交给他；</li>
+<li>从模板生成 <code>.env</code>，<strong>不覆盖已存在的 <code>.env</code></strong>；</li>
+<li>启动 NapCat 容器；</li>
+<li>打印 WebUI token 和二维码；</li>
+<li>安装并启动 <code>qqai-bot</code> systemd 服务。</li>
+</ol>
+<p>脚本是幂等的：重复执行不会覆盖已有配置和数据库，适合「改完代码重新部署」。DeepSeek Key 可以通过交互输入，或者用环境变量传入；交互输入更安全，不会留在 shell 历史里。</p>
+<h2 id="四、NapCat-登录：SSH-隧道-扫码"><a href="#四、NapCat-登录：SSH-隧道-扫码" class="headerlink" title="四、NapCat 登录：SSH 隧道 + 扫码"></a>四、NapCat 登录：SSH 隧道 + 扫码</h2><p>NapCat 的 WebUI 只监听本机，所以要在自己电脑上开一条 SSH 隧道：</p>
+<pre><code class="hljs bash">ssh -L 6099:127.0.0.1:6099 qqai@服务器IP</code></pre>
+
+<p>保持 SSH 连接，浏览器打开 <code>http://127.0.0.1:6099</code>，用 QQ 小号扫码登录。</p>
+<p>登录成功后，在 NapCat 的「网络配置」里新增一个 <strong>WebSocket 服务器</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>配置项</th>
+<th>值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Host</td>
+<td><code>0.0.0.0</code></td>
+</tr>
+<tr>
+<td>Port</td>
+<td><code>3001</code></td>
+</tr>
+<tr>
+<td>Token</td>
+<td><code>openssl rand -hex 24</code> 生成的随机串</td>
+</tr>
+<tr>
+<td>启用</td>
+<td>✅</td>
+</tr>
+</tbody></table>
+<p>注意是「WebSocket 服务器」，不是「WebSocket 客户端」。配错方向，bot.py 会一直连不上。</p>
+<p>Token 必须和 <code>.env</code> 里的 <code>ONEBOT_ACCESS_TOKEN</code> 完全一致。这个 Token 是 OneBot 通道唯一的鉴权，留空等于把账号控制权交给任何能连上 3001 的人。</p>
+<p>云服务器还有一个现实问题：<strong>机房 IP 首次登录 QQ 可能触发短信或设备验证</strong>。按提示在手机上确认即可。建议固定使用这台服务器和这个账号，不要频繁换 IP，否则每次都要重新验证。</p>
+<h2 id="五、systemd：让进程自己活着"><a href="#五、systemd：让进程自己活着" class="headerlink" title="五、systemd：让进程自己活着"></a>五、systemd：让进程自己活着</h2><p>机器人由 systemd 管理：</p>
+<pre><code class="hljs ini"><span class="hljs-section">[Unit]</span>
+<span class="hljs-attr">Description</span>=QQai DeepSeek QQ bot
+<span class="hljs-attr">After</span>=network-<span class="hljs-literal">on</span>line.target docker.service
+<span class="hljs-attr">Wants</span>=network-<span class="hljs-literal">on</span>line.target
+
+<span class="hljs-section">[Service]</span>
+<span class="hljs-attr">Type</span>=simple
+<span class="hljs-attr">User</span>=qqai
+<span class="hljs-attr">Group</span>=qqai
+<span class="hljs-attr">WorkingDirectory</span>=/opt/qqai
+<span class="hljs-attr">Environment</span>=PYTHONUNBUFFERED=<span class="hljs-number">1</span>
+<span class="hljs-attr">Environment</span>=PYTHONDONTWRITEBYTECODE=<span class="hljs-number">1</span>
+<span class="hljs-attr">ExecStart</span>=/opt/qqai/.venv/bin/python /opt/qqai/bot.py
+<span class="hljs-attr">Restart</span>=always
+<span class="hljs-attr">RestartSec</span>=<span class="hljs-number">5</span>
+<span class="hljs-attr">NoNewPrivileges</span>=<span class="hljs-literal">true</span>
+<span class="hljs-attr">PrivateTmp</span>=<span class="hljs-literal">true</span>
+<span class="hljs-attr">PrivateDevices</span>=<span class="hljs-literal">true</span>
+<span class="hljs-attr">ProtectSystem</span>=full
+<span class="hljs-attr">ProtectHome</span>=<span class="hljs-literal">true</span>
+<span class="hljs-attr">RestrictSUIDSGID</span>=<span class="hljs-literal">true</span>
+<span class="hljs-attr">LockPersonality</span>=<span class="hljs-literal">true</span>
+
+<span class="hljs-section">[Install]</span>
+<span class="hljs-attr">WantedBy</span>=multi-user.target</code></pre>
+
+<p>几个细节：</p>
+<ul>
+<li><code>Restart=always</code> + <code>RestartSec=5</code>：进程崩溃或被杀，5 秒后自动拉起；</li>
+<li><code>NoNewPrivileges</code>：禁止进程提权；</li>
+<li><code>PrivateTmp</code> &#x2F; <code>PrivateDevices</code>：隔离临时目录和设备；</li>
+<li><code>ProtectSystem=full</code> &#x2F; <code>ProtectHome=true</code>：系统目录和家目录只读；</li>
+<li><code>PYTHONUNBUFFERED=1</code>：日志实时进 journald，不留在缓冲区。</li>
+</ul>
+<p>NapCat 容器则由 Docker Compose 管理，配置 <code>restart: unless-stopped</code>。容器和 bot 是两个独立的生命周期：NapCat 重启后，bot 会自动重连 WebSocket。</p>
+<h2 id="六、配置与安全最小集"><a href="#六、配置与安全最小集" class="headerlink" title="六、配置与安全最小集"></a>六、配置与安全最小集</h2><p>上线前至少要改这几项：</p>
+<pre><code class="hljs dotenv">DEEPSEEK_API_KEY=sk-你的key
+DEEPSEEK_MODEL=deepseek-chat
+ONEBOT_ACCESS_TOKEN=随机长字符串
+TIMEZONE=Asia/Shanghai
+PRIVATE_ALLOWED_USERS=你的QQ号
+RATE_LIMIT_PER_HOUR=60
+RATE_LIMIT_PER_DAY=300
+ALLOWED_GROUPS=你的群号
+GROUP_REPLY_INTERVAL=20
+GROUP_USER_INTERVAL=30</code></pre>
+
+<ul>
+<li><code>PRIVATE_ALLOWED_USERS</code> 留空时，任何 QQ 用户都能私聊机器人并消耗 API 余额；</li>
+<li><code>ALLOWED_GROUPS</code> 留空时，机器人可能被拉进不认识的群；</li>
+<li><code>GROUP_REPLY_INTERVAL</code> 设得太小（比如 2 秒）会刷屏，也更容易触发 QQ 风控，建议不低于 15 秒；</li>
+<li><code>.env</code> 权限设为 600，属主 <code>qqai</code>；</li>
+<li>不要把 <code>.env</code> 提交到 Git，也不要贴到聊天里。</li>
+</ul>
+<p>另外，Docker 日志要限大小，否则 40G 磁盘迟早被日志占满：</p>
+<pre><code class="hljs json"><span class="hljs-punctuation">&#123;</span>
+  <span class="hljs-attr">&quot;log-driver&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;json-file&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;log-opts&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">&#123;</span> <span class="hljs-attr">&quot;max-size&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;10m&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;max-file&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;3&quot;</span> <span class="hljs-punctuation">&#125;</span>
+<span class="hljs-punctuation">&#125;</span></code></pre>
+
+<h2 id="七、更新与回滚"><a href="#七、更新与回滚" class="headerlink" title="七、更新与回滚"></a>七、更新与回滚</h2><p>更新流程很短：</p>
+<pre><code class="hljs bash"><span class="hljs-comment"># 本地重新打包</span>
+tar -czf QQai-deploy-$(<span class="hljs-built_in">date</span> +%Y%m%d).tar.gz ...
+<span class="hljs-comment"># 上传到服务器后</span>
+<span class="hljs-built_in">sudo</span> bash /opt/qqai/deploy/remote-deploy.sh /root/QQai-deploy-*.tar.gz
+<span class="hljs-built_in">sudo</span> systemctl restart qqai-bot</code></pre>
+
+<p>因为脚本不会覆盖 <code>.env</code> 和 <code>data</code>，更新代码不会丢配置和记忆库。更新前建议做两件事：</p>
+<ol>
+<li>备份上一次的部署包和数据库；</li>
+<li>更新后在 QQ 里 @ 机器人，确认「已连接 OneBot WebSocket」和工具列表正常。</li>
+</ol>
+<p>如果新版本有问题，回滚就是「解压旧包 + 重启服务 + 恢复数据库」。所以每次部署包都保留一份，不覆盖历史文件。</p>
+<h2 id="八、踩坑记录"><a href="#八、踩坑记录" class="headerlink" title="八、踩坑记录"></a>八、踩坑记录</h2><ol>
+<li><strong>Docker Hub 拉取慢。</strong> 大陆网络下 NapCat 镜像可能拉不下来。用阿里云「容器镜像服务 → 镜像加速器」配置 <code>registry-mirrors</code>。</li>
+<li><strong>加入 docker 组后不生效。</strong> <code>usermod -aG docker qqai</code> 之后必须重新登录，<code>sudo -iu qqai</code> 或重新 SSH，否则还是 permission denied。</li>
+<li><strong>NapCat WebUI 的 token 找不到。</strong> 首次启动日志里会打印；如果错过了，<code>docker logs napcat</code> 再看一遍。</li>
+<li><strong>WebSocket 配成客户端。</strong> 这是最常见的连接失败原因。必须是「服务器」，Host <code>0.0.0.0</code>，Port <code>3001</code>。</li>
+<li><strong>Token 不一致。</strong> NapCat 里填的 Token 和 <code>.env</code> 里的 <code>ONEBOT_ACCESS_TOKEN</code> 必须完全一致；改完要重启 bot。</li>
+<li><strong>2G 内存不够。</strong> NapCat + Python + 模型请求的峰值可能把内存打满。加 2G swap，并限制 Docker 日志。</li>
+<li><strong>云服务器 IP 触发 QQ 验证。</strong> 机房 IP 首次登录可能需要短信&#x2F;设备确认，按提示操作，之后尽量固定 IP。</li>
+<li><strong>时区不对。</strong> 容器和宿主机都设 <code>Asia/Shanghai</code>，否则「现在几点」会答错。</li>
+<li><strong>二维码过期。</strong> 扫码页面放太久会失效，重新执行 <code>docker logs napcat</code> 拿新二维码。</li>
+<li><strong>端口暴露。</strong> 不要把 3001&#x2F;6099 加到安全组。需要 WebUI 时走 SSH 隧道，不需要时连隧道都不要开。</li>
+</ol>
+<h2 id="九、运维清单"><a href="#九、运维清单" class="headerlink" title="九、运维清单"></a>九、运维清单</h2><p>日常只需要看三样：</p>
+<pre><code class="hljs bash">systemctl status qqai-bot          <span class="hljs-comment"># 机器人是否在跑</span>
+journalctl -u qqai-bot -n 100      <span class="hljs-comment"># 最近日志</span>
+docker logs --<span class="hljs-built_in">tail</span> 100 napcat      <span class="hljs-comment"># NapCat 是否在线</span></code></pre>
+
+<p>每周做一次：</p>
+<ul>
+<li>看磁盘 <code>df -h</code>，清理旧部署包和日志；</li>
+<li>看内存 <code>free -h</code>，确认 swap 没被打满；</li>
+<li>备份 <code>.env</code> 和 <code>data/</code>（记忆库、配置）；</li>
+<li>检查 QQ 是否掉线，必要时重新扫码。</li>
+</ul>
+<p>每月做一次：</p>
+<ul>
+<li>更新依赖和镜像；</li>
+<li>轮换 <code>ONEBOT_ACCESS_TOKEN</code>；</li>
+<li>检查群白名单和私聊白名单是否还符合预期；</li>
+<li>看一遍工具列表，确认没有多出不该开放的能力。</li>
+</ul>
+<h2 id="十、小结"><a href="#十、小结" class="headerlink" title="十、小结"></a>十、小结</h2><p>把机器人搬上云，技术难度不高，难的是<strong>把「能访问」和「该暴露」分开</strong>：</p>
+<ul>
+<li>公网只开 22；</li>
+<li>3001&#x2F;6099 只绑本机；</li>
+<li>WebUI 走 SSH 隧道；</li>
+<li><code>.env</code> 600，不进 Git；</li>
+<li>systemd 做进程守护和权限收紧；</li>
+<li>部署脚本幂等，配置和数据不被覆盖。</li>
+</ul>
+<p>做到这些，一台 2 核 2G 的服务器就能让机器人稳定跑很久。下一篇是这个系列的收尾：把鼠标垫抢领、福袋脚本、六级网站和 QQai 放在一起，聊聊它们共同的工程课题。</p>
+
+        </div>
+
+        
+        <nav class="article-nav">
+          
+          <div class="nav-item prev">
+            <div class="nav-label">上一篇</div>
+            <a href="/2026/11/23/automation-projects-recap-2026/" class="nav-title">从抢鼠标垫到 QQ 机器人：最近四个自动化项目的共同课题</a>
+          </div>
+          
+          
+          <div class="nav-item next">
+            <div class="nav-label">下一篇</div>
+            <a href="/2026/11/11/qqai-deepseek-bot-01/" class="nav-title">Agent 实战：QQai —— 把 DeepSeek 接进 QQ，难点不在 API</a>
+          </div>
+          
+        </nav>
+        
+      </article>
+    </main>
+
+    <aside class="sidebar-right">
+  <div class="profile-card">
+    <div class="profile-avatar">
+      <img src="/images/avatar.png" alt="LZH"
+           onerror="this.src='https://ui-avatars.com/api/?name=LZH&background=d97757&color=fff&size=128'">
+    </div>
+    <h3 class="profile-name">LZH</h3>
+    <p class="profile-desc">热爱编程，分享技术笔记</p>
+    <div class="profile-stats">
+      <span class="stat-value">16</span>
+      <span class="stat-label">篇文章</span>
+    </div>
+  </div>
+
+  
+  <div class="sidebar-module">
+    <h4 class="module-title">近期文章</h4>
+    <ul class="hot-article-list">
+      
+      <li class="hot-article-item">
+        <span class="article-rank">01</span>
+        <a href="/2026/11/23/automation-projects-recap-2026/" class="hot-article-title">从抢鼠标垫到 QQ 机器人：最近四个自动化项目的共同课题</a>
+      </li>
+      
+      <li class="hot-article-item">
+        <span class="article-rank">02</span>
+        <a href="/2026/11/17/qqai-deploy-aliyun-02/" class="hot-article-title">Agent 实战：QQai 上云 —— NapCat、systemd 与一台 2 核 2G 的服务器</a>
+      </li>
+      
+      <li class="hot-article-item">
+        <span class="article-rank">03</span>
+        <a href="/2026/11/11/qqai-deepseek-bot-01/" class="hot-article-title">Agent 实战：QQai —— 把 DeepSeek 接进 QQ，难点不在 API</a>
+      </li>
+      
+      <li class="hot-article-item">
+        <span class="article-rank">04</span>
+        <a href="/2026/11/05/douyin-fudai-bot-02/" class="hot-article-title">让福袋脚本稳定跑下去：调度、限速、状态与看门狗</a>
+      </li>
+      
+      <li class="hot-article-item">
+        <span class="article-rank">05</span>
+        <a href="/2026/10/30/douyin-fudai-bot-01/" class="hot-article-title">手机当执行器：ADB + OCR 的直播间福袋脚本（上）</a>
+      </li>
+      
+    </ul>
+  </div>
+  
+
+  
+  <div class="sidebar-module">
+    <h4 class="module-title">分类</h4>
+    <ul class="category-list">
+      
+      <li class="category-item">
+        <a href="/categories/%E6%8A%80%E6%9C%AF%E6%95%99%E7%A8%8B/">
+          <span>技术教程</span>
+          <span class="category-count">2</span>
+        </a>
+      </li>
+      
+      <li class="category-item">
+        <a href="/categories/%E9%9A%8F%E7%AC%94/">
+          <span>随笔</span>
+          <span class="category-count">2</span>
+        </a>
+      </li>
+      
+      <li class="category-item">
+        <a href="/categories/%E9%A1%B9%E7%9B%AE%E5%AE%9E%E6%88%98/">
+          <span>项目实战</span>
+          <span class="category-count">11</span>
+        </a>
+      </li>
+      
+      <li class="category-item">
+        <a href="/categories/%E6%8A%80%E6%9C%AF%E6%95%99%E7%A8%8B/AI/">
+          <span>AI</span>
+          <span class="category-count">1</span>
+        </a>
+      </li>
+      
+      <li class="category-item">
+        <a href="/categories/%E9%A1%B9%E7%9B%AE%E5%AE%9E%E6%88%98/%E5%89%8D%E7%AB%AF/">
+          <span>前端</span>
+          <span class="category-count">1</span>
+        </a>
+      </li>
+      
+      <li class="category-item">
+        <a href="/categories/%E9%A1%B9%E7%9B%AE%E5%AE%9E%E6%88%98/%E8%87%AA%E5%8A%A8%E5%8C%96/">
+          <span>自动化</span>
+          <span class="category-count">4</span>
+        </a>
+      </li>
+      
+      <li class="category-item">
+        <a href="/categories/%E6%8A%80%E6%9C%AF%E6%95%99%E7%A8%8B/%E6%95%B0%E6%8D%AE%E5%BA%93/">
+          <span>数据库</span>
+          <span class="category-count">1</span>
+        </a>
+      </li>
+      
+      <li class="category-item">
+        <a href="/categories/%E7%BC%96%E7%A8%8B%E6%95%99%E7%A8%8B/">
+          <span>编程教程</span>
+          <span class="category-count">1</span>
+        </a>
+      </li>
+      
+      <li class="category-item">
+        <a href="/categories/%E9%A1%B9%E7%9B%AE%E5%AE%9E%E6%88%98/AI/">
+          <span>AI</span>
+          <span class="category-count">4</span>
+        </a>
+      </li>
+      
+      <li class="category-item">
+        <a href="/categories/%E7%BC%96%E7%A8%8B%E6%95%99%E7%A8%8B/Python/">
+          <span>Python</span>
+          <span class="category-count">1</span>
+        </a>
+      </li>
+      
+      <li class="category-item">
+        <a href="/categories/%E7%BC%96%E7%A8%8B%E6%95%99%E7%A8%8B/Python/%E6%95%B0%E6%8D%AE%E5%88%86%E6%9E%90/">
+          <span>数据分析</span>
+          <span class="category-count">1</span>
+        </a>
+      </li>
+      
+    </ul>
+  </div>
+  
+
+  
+  <div class="sidebar-module">
+    <h4 class="module-title">标签</h4>
+    <div class="tag-cloud">
+      
+      <a href="/tags/AI-Agent/" class="tag-item">AI Agent</a>
+      
+      <a href="/tags/LLM/" class="tag-item">LLM</a>
+      
+      <a href="/tags/%E6%99%BA%E8%83%BD%E4%BD%93/" class="tag-item">智能体</a>
+      
+      <a href="/tags/%E6%95%99%E7%A8%8B/" class="tag-item">教程</a>
+      
+      <a href="/tags/%E5%A4%8D%E7%9B%98/" class="tag-item">复盘</a>
+      
+      <a href="/tags/%E8%87%AA%E5%8A%A8%E5%8C%96/" class="tag-item">自动化</a>
+      
+      <a href="/tags/%E5%B7%A5%E7%A8%8B%E5%8C%96/" class="tag-item">工程化</a>
+      
+      <a href="/tags/%E6%B5%8F%E8%A7%88%E5%99%A8%E8%87%AA%E5%8A%A8%E5%8C%96/" class="tag-item">浏览器自动化</a>
+      
+      <a href="/tags/%E5%AE%9A%E6%97%B6%E4%BB%BB%E5%8A%A1/" class="tag-item">定时任务</a>
+      
+      <a href="/tags/%E7%8A%B6%E6%80%81%E6%9C%BA/" class="tag-item">状态机</a>
+      
+      <a href="/tags/Tampermonkey/" class="tag-item">Tampermonkey</a>
+      
+      <a href="/tags/PowerShell/" class="tag-item">PowerShell</a>
+      
+      <a href="/tags/%E5%8F%AF%E8%A7%82%E6%B5%8B%E6%80%A7/" class="tag-item">可观测性</a>
+      
+      <a href="/tags/%E5%AE%B9%E9%94%99/" class="tag-item">容错</a>
+      
+      <a href="/tags/ZCode/" class="tag-item">ZCode</a>
+      
+      <a href="/tags/FastAPI/" class="tag-item">FastAPI</a>
+      
+      <a href="/tags/Vue3/" class="tag-item">Vue3</a>
+      
+      <a href="/tags/%E7%8B%AC%E7%AB%8B%E5%BC%80%E5%8F%91/" class="tag-item">独立开发</a>
+      
+      <a href="/tags/FSRS/" class="tag-item">FSRS</a>
+      
+      <a href="/tags/%E8%AE%B0%E5%BF%86%E7%AE%97%E6%B3%95/" class="tag-item">记忆算法</a>
+      
+      <a href="/tags/%E6%95%B0%E6%8D%AE%E7%AE%A1%E9%81%93/" class="tag-item">数据管道</a>
+      
+      <a href="/tags/AI-%E6%89%B9%E6%94%B9/" class="tag-item">AI 批改</a>
+      
+      <a href="/tags/ADB/" class="tag-item">ADB</a>
+      
+      <a href="/tags/OCR/" class="tag-item">OCR</a>
+      
+      <a href="/tags/PaddleOCR/" class="tag-item">PaddleOCR</a>
+      
+      <a href="/tags/%E7%A7%BB%E5%8A%A8%E7%AB%AF%E8%87%AA%E5%8A%A8%E5%8C%96/" class="tag-item">移动端自动化</a>
+      
+      <a href="/tags/drawio/" class="tag-item">drawio</a>
+      
+      <a href="/tags/TypeScript/" class="tag-item">TypeScript</a>
+      
+      <a href="/tags/%E6%80%9D%E7%BB%B4%E5%AF%BC%E5%9B%BE/" class="tag-item">思维导图</a>
+      
+      <a href="/tags/Electron/" class="tag-item">Electron</a>
+      
+      <a href="/tags/%E4%BA%8C%E6%AC%A1%E5%BC%80%E5%8F%91/" class="tag-item">二次开发</a>
+      
+      <a href="/tags/%E8%B0%83%E5%BA%A6%E5%99%A8/" class="tag-item">调度器</a>
+      
+      <a href="/tags/%E7%8A%B6%E6%80%81%E6%8C%81%E4%B9%85%E5%8C%96/" class="tag-item">状态持久化</a>
+      
+      <a href="/tags/%E7%9C%8B%E9%97%A8%E7%8B%97/" class="tag-item">看门狗</a>
+      
+      <a href="/tags/Flask/" class="tag-item">Flask</a>
+      
+      <a href="/tags/%E8%BF%90%E7%BB%B4/" class="tag-item">运维</a>
+      
+      <a href="/tags/%E5%8D%9A%E5%AE%A2/" class="tag-item">博客</a>
+      
+      <a href="/tags/Hexo/" class="tag-item">Hexo</a>
+      
+      <a href="/tags/OpenTenBase/" class="tag-item">OpenTenBase</a>
+      
+      <a href="/tags/%E5%88%86%E5%B8%83%E5%BC%8F%E6%95%B0%E6%8D%AE%E5%BA%93/" class="tag-item">分布式数据库</a>
+      
+      <a href="/tags/PostgreSQL/" class="tag-item">PostgreSQL</a>
+      
+      <a href="/tags/Ubuntu/" class="tag-item">Ubuntu</a>
+      
+      <a href="/tags/%E6%BA%90%E7%A0%81%E7%BC%96%E8%AF%91/" class="tag-item">源码编译</a>
+      
+      <a href="/tags/Python/" class="tag-item">Python</a>
+      
+      <a href="/tags/%E6%95%B0%E6%8D%AE%E5%88%86%E6%9E%90/" class="tag-item">数据分析</a>
+      
+      <a href="/tags/Pandas/" class="tag-item">Pandas</a>
+      
+      <a href="/tags/%E5%8F%AF%E8%A7%86%E5%8C%96/" class="tag-item">可视化</a>
+      
+      <a href="/tags/%E5%85%A5%E9%97%A8%E6%95%99%E7%A8%8B/" class="tag-item">入门教程</a>
+      
+      <a href="/tags/QQ-%E6%9C%BA%E5%99%A8%E4%BA%BA/" class="tag-item">QQ 机器人</a>
+      
+      <a href="/tags/DeepSeek/" class="tag-item">DeepSeek</a>
+      
+      <a href="/tags/OneBot/" class="tag-item">OneBot</a>
+      
+      <a href="/tags/%E5%B7%A5%E5%85%B7%E8%B0%83%E7%94%A8/" class="tag-item">工具调用</a>
+      
+      <a href="/tags/%E9%83%A8%E7%BD%B2/" class="tag-item">部署</a>
+      
+      <a href="/tags/%E9%98%BF%E9%87%8C%E4%BA%91/" class="tag-item">阿里云</a>
+      
+      <a href="/tags/NapCat/" class="tag-item">NapCat</a>
+      
+      <a href="/tags/systemd/" class="tag-item">systemd</a>
+      
+      <a href="/tags/Docker/" class="tag-item">Docker</a>
+      
+      <a href="/tags/%E6%8A%80%E6%9C%AF%E6%96%87%E6%A1%A3/" class="tag-item">技术文档</a>
+      
+      <a href="/tags/Spring-Boot/" class="tag-item">Spring Boot</a>
+      
+      <a href="/tags/%E9%AB%98%E5%BE%B7%E5%9C%B0%E5%9B%BE/" class="tag-item">高德地图</a>
+      
+      <a href="/tags/Spring-AI/" class="tag-item">Spring AI</a>
+      
+      <a href="/tags/%E5%85%A8%E6%A0%88%E9%A1%B9%E7%9B%AE/" class="tag-item">全栈项目</a>
+      
+    </div>
+  </div>
+  
+</aside>
+
+  </div>
+
+  <footer class="site-footer">
+  <div class="footer-container">
+    <div class="footer-main">
+      <div class="footer-brand">
+        <p class="footer-title">LZH Code Blog<span class="logo-dot">.</span></p>
+        <p class="footer-desc">一个专注于编程实践、技术分享与个人成长的博客。</p>
+      </div>
+      <nav class="footer-nav">
+        
+        <a href="/">首页</a>
+        
+        <a href="/archives/">归档</a>
+        
+        <a href="/categories/">分类</a>
+        
+        <a href="/tags/">标签</a>
+        
+        <a href="/portfolio/">作品集</a>
+        
+        <a href="/about/">关于</a>
+        
+      </nav>
+    </div>
+    <p class="footer-copyright">
+      © 2026 LZH · Powered by Hexo · Claude 暖纸设计
+    </p>
+  </div>
+</footer>
+
+  <button class="back-to-top" id="backToTop" aria-label="返回顶部" onclick="scrollToTop()">↑</button>
+<script src="/js/main.js"></script>
+
+</body>
+</html>
