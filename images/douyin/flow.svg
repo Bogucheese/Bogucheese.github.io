@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="640" viewBox="0 0 1200 640" role="img" aria-label="直播间自动化的感知决策动作循环">
+  <style>
+    .bg { fill: #f8f8f6; }
+    .card { fill: #ffffff; stroke: #e7e6e1; stroke-width: 1.5; }
+    .accent { fill: #d97757; }
+    .ink { fill: #121212; font-family: "Noto Sans SC","Microsoft YaHei",sans-serif; }
+    .sub { fill: #373734; font-family: "Noto Sans SC","Microsoft YaHei",sans-serif; }
+    .muted { fill: #7b7974; font-family: "Noto Sans SC","Microsoft YaHei",sans-serif; }
+    .mono { fill: #d97757; font-family: "JetBrains Mono","Consolas",monospace; }
+    .arrow { stroke: #b9b6ad; stroke-width: 1.6; fill: none; }
+    .loop { stroke: #d97757; stroke-width: 1.5; stroke-dasharray: 5 5; fill: none; }
+  </style>
+  <rect class="bg" width="1200" height="640"/>
+
+  <text class="ink" x="60" y="60" font-size="30" font-weight="700">感知 → 决策 → 动作</text>
+  <text class="sub" x="60" y="94" font-size="16">没有 API，只有手机屏幕：每一轮都重新回答“我在哪、下一步做什么”。</text>
+
+  <!-- top loop -->
+  <rect class="card" x="60" y="132" width="240" height="84" rx="14"/>
+  <text class="mono" x="80" y="160" font-size="13">01 / PERCEIVE</text>
+  <text class="ink" x="80" y="186" font-size="17" font-weight="600">ADB 截图</text>
+  <text class="muted" x="80" y="205" font-size="12">screencap + pull，校验失败重试</text>
+
+  <rect class="card" x="330" y="132" width="240" height="84" rx="14"/>
+  <text class="mono" x="350" y="160" font-size="13">02 / READ</text>
+  <text class="ink" x="350" y="186" font-size="17" font-weight="600">PaddleOCR</text>
+  <text class="muted" x="350" y="205" font-size="12">文字块 + 坐标，容忍小字体与背景</text>
+
+  <rect class="card" x="600" y="132" width="240" height="84" rx="14"/>
+  <text class="mono" x="620" y="160" font-size="13">03 / CLASSIFY</text>
+  <text class="ink" x="620" y="186" font-size="17" font-weight="600">页面判定</text>
+  <text class="muted" x="620" y="205" font-size="12">强特征 + 动作词 + 阻断词</text>
+
+  <rect class="card" x="870" y="132" width="240" height="84" rx="14" stroke="#d97757" stroke-width="2"/>
+  <text class="mono" x="890" y="160" font-size="13">04 / ACT</text>
+  <text class="ink" x="890" y="186" font-size="17" font-weight="600">动作</text>
+  <text class="muted" x="890" y="205" font-size="12">点击 / 滑动 / 返回 / 等待 / 切房</text>
+
+  <path class="arrow" d="M300 174 H324" marker-end="url(#arrow)"/>
+  <path class="arrow" d="M570 174 H594" marker-end="url(#arrow)"/>
+  <path class="arrow" d="M840 174 H864" marker-end="url(#arrow)"/>
+
+  <!-- state machine -->
+  <text class="muted" x="60" y="272" font-size="13" letter-spacing="2">页面状态机</text>
+  <g font-size="14">
+    <rect class="card" x="60" y="292" width="165" height="82" rx="14"/>
+    <text class="ink" x="142" y="322" text-anchor="middle" font-weight="600">直播列表</text>
+    <text class="muted" x="142" y="344" text-anchor="middle" font-size="11">选下一个房间</text>
+
+    <rect class="card" x="255" y="292" width="165" height="82" rx="14"/>
+    <text class="ink" x="337" y="322" text-anchor="middle" font-weight="600">直播间</text>
+    <text class="muted" x="337" y="344" text-anchor="middle" font-size="11">找福袋入口</text>
+
+    <rect class="card" x="450" y="292" width="165" height="82" rx="14"/>
+    <text class="ink" x="532" y="322" text-anchor="middle" font-weight="600">福袋详情</text>
+    <text class="muted" x="532" y="344" text-anchor="middle" font-size="11">奖品 / 任务 / 倒计时</text>
+
+    <rect class="card" x="645" y="292" width="165" height="82" rx="14"/>
+    <text class="ink" x="727" y="322" text-anchor="middle" font-weight="600">参与</text>
+    <text class="muted" x="727" y="344" text-anchor="middle" font-size="11">评论 / 粉丝团 / 关注</text>
+
+    <rect class="card" x="840" y="292" width="165" height="82" rx="14"/>
+    <text class="ink" x="922" y="322" text-anchor="middle" font-weight="600">调度表</text>
+    <text class="muted" x="922" y="344" text-anchor="middle" font-size="11">开奖时间 + 相对位置</text>
+
+    <rect class="card" x="1035" y="292" width="105" height="82" rx="14"/>
+    <text class="ink" x="1087" y="322" text-anchor="middle" font-weight="600">回房</text>
+    <text class="muted" x="1087" y="344" text-anchor="middle" font-size="11">收结果</text>
+
+    <path class="arrow" d="M225 333 H249" marker-end="url(#arrow)"/>
+    <path class="arrow" d="M420 333 H444" marker-end="url(#arrow)"/>
+    <path class="arrow" d="M615 333 H639" marker-end="url(#arrow)"/>
+    <path class="arrow" d="M810 333 H834" marker-end="url(#arrow)"/>
+    <path class="arrow" d="M1005 333 H1029" marker-end="url(#arrow)"/>
+    <path class="loop" d="M1087 382 V414 H142 V378" marker-end="url(#arrow)"/>
+  </g>
+
+  <!-- support -->
+  <rect class="card" x="60" y="458" width="340" height="112" rx="14"/>
+  <text class="ink" x="80" y="488" font-size="16" font-weight="600">调度器</text>
+  <text class="muted" x="80" y="512" font-size="12">开奖时间 + 房间偏移 + 优先级</text>
+  <text class="muted" x="80" y="532" font-size="12">按“来不来得及”选下一个回房目标</text>
+  <text class="muted" x="80" y="552" font-size="12">列表刷新后统一标记丢失，不硬猜</text>
+
+  <rect class="card" x="430" y="458" width="340" height="112" rx="14"/>
+  <text class="ink" x="450" y="488" font-size="16" font-weight="600">RiskGuard</text>
+  <text class="muted" x="450" y="512" font-size="12">参与 / 评论 / 切房按窗口限速</text>
+  <text class="muted" x="450" y="532" font-size="12">周期性休息，验证时冷却</text>
+  <text class="muted" x="450" y="552" font-size="12">先让账号活着，再谈效率</text>
+
+  <rect class="card" x="800" y="458" width="340" height="112" rx="14"/>
+  <text class="ink" x="820" y="488" font-size="16" font-weight="600">状态与守护</text>
+  <text class="muted" x="820" y="512" font-size="12">state.json 原子写 + 启动恢复</text>
+  <text class="muted" x="820" y="532" font-size="12">看门狗 20 秒巡检 + 重启</text>
+  <text class="muted" x="820" y="552" font-size="12">监控面板跨进程读文件</text>
+
+  <text class="muted" x="60" y="616" font-size="12">注：本文只讨论自动化架构与稳定性，不提供绕过平台风控的做法；实际使用应遵守平台规则。</text>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#b9b6ad"/>
+    </marker>
+  </defs>
+</svg>

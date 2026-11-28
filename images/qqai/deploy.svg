@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="640" viewBox="0 0 1200 640" role="img" aria-label="QQai 阿里云部署拓扑">
+  <style>
+    .bg { fill: #f8f8f6; }
+    .card { fill: #ffffff; stroke: #e7e6e1; stroke-width: 1.5; }
+    .ecs { fill: #ffffff; stroke: #d97757; stroke-width: 2; }
+    .accent { fill: #d97757; }
+    .ink { fill: #121212; font-family: "Noto Sans SC","Microsoft YaHei",sans-serif; }
+    .sub { fill: #373734; font-family: "Noto Sans SC","Microsoft YaHei",sans-serif; }
+    .muted { fill: #7b7974; font-family: "Noto Sans SC","Microsoft YaHei",sans-serif; }
+    .mono { fill: #d97757; font-family: "JetBrains Mono","Consolas",monospace; }
+    .arrow { stroke: #b9b6ad; stroke-width: 1.6; fill: none; }
+    .dash { stroke: #d97757; stroke-width: 1.5; stroke-dasharray: 5 5; fill: none; }
+  </style>
+  <rect class="bg" width="1200" height="640"/>
+
+  <text class="ink" x="60" y="60" font-size="30" font-weight="700">QQai 上云拓扑</text>
+  <text class="sub" x="60" y="94" font-size="16">一台 2 核 2G 的 ECS：公网只开 22，OneBot 和 WebUI 都留在本机回环。</text>
+
+  <!-- local -->
+  <rect class="card" x="60" y="140" width="280" height="170" rx="14"/>
+  <text class="mono" x="80" y="168" font-size="13">LOCAL</text>
+  <text class="ink" x="80" y="196" font-size="18" font-weight="600">你的电脑</text>
+  <text class="muted" x="80" y="222" font-size="12">浏览器打开 http://127.0.0.1:6099</text>
+  <text class="muted" x="80" y="244" font-size="12">SSH 隧道：-L 6099:127.0.0.1:6099</text>
+  <text class="muted" x="80" y="266" font-size="12">扫码 / 改网络配置 / 看日志</text>
+  <text class="muted" x="80" y="288" font-size="12">不把 6099 暴露到公网</text>
+
+  <!-- ECS -->
+  <rect class="ecs" x="400" y="140" width="480" height="330" rx="16"/>
+  <text class="mono" x="420" y="168" font-size="13">ALIYUN ECS · UBUNTU 22.04 / 24.04</text>
+  <text class="ink" x="420" y="196" font-size="18" font-weight="600">安全组：只放行 22/tcp</text>
+
+  <rect class="card" x="420" y="218" width="440" height="100" rx="12"/>
+  <text class="ink" x="440" y="246" font-size="16" font-weight="600">Docker · NapCatQQ</text>
+  <text class="muted" x="440" y="270" font-size="12">127.0.0.1:3001  OneBot WebSocket</text>
+  <text class="muted" x="440" y="290" font-size="12">127.0.0.1:6099  WebUI（SSH 隧道访问）</text>
+  <text class="muted" x="440" y="308" font-size="12">restart: unless-stopped · 日志限 10m × 3</text>
+
+  <rect class="card" x="420" y="336" width="440" height="112" rx="12"/>
+  <text class="ink" x="440" y="364" font-size="16" font-weight="600">systemd · qqai-bot</text>
+  <text class="muted" x="440" y="388" font-size="12">/opt/qqai/.venv/bin/python bot.py</text>
+  <text class="muted" x="440" y="408" font-size="12">Restart=always · 5s</text>
+  <text class="muted" x="440" y="428" font-size="12">NoNewPrivileges · ProtectSystem=full · ProtectHome</text>
+
+  <!-- model -->
+  <rect class="card" x="920" y="210" width="220" height="130" rx="14"/>
+  <text class="mono" x="940" y="238" font-size="13">OUTBOUND</text>
+  <text class="ink" x="940" y="266" font-size="18" font-weight="600">DeepSeek API</text>
+  <text class="muted" x="940" y="290" font-size="12">OpenAI 兼容</text>
+  <text class="muted" x="940" y="310" font-size="12">只出不进，不需要入站端口</text>
+  <text class="muted" x="940" y="330" font-size="12">Key 只放在 .env（600）</text>
+
+  <!-- arrows -->
+  <path class="dash" d="M340 220 C370 220 370 260 394 260" marker-end="url(#arrow)"/>
+  <text class="muted" x="300" y="214" font-size="11">SSH 隧道</text>
+  <path class="arrow" d="M640 318 V330" marker-end="url(#arrow)"/>
+  <text class="muted" x="650" y="328" font-size="11">ws://127.0.0.1:3001</text>
+  <path class="arrow" d="M880 275 H914" marker-end="url(#arrow)"/>
+  <text class="muted" x="888" y="266" font-size="11">HTTPS</text>
+
+  <!-- bottom -->
+  <rect class="card" x="60" y="502" width="340" height="92" rx="14"/>
+  <text class="ink" x="80" y="530" font-size="15" font-weight="600">更新</text>
+  <text class="muted" x="80" y="552" font-size="12">tar.gz 排除 .env / .venv / data</text>
+  <text class="muted" x="80" y="572" font-size="12">remote-deploy.sh 幂等，不覆盖配置与数据</text>
+
+  <rect class="card" x="430" y="502" width="340" height="92" rx="14"/>
+  <text class="ink" x="450" y="530" font-size="15" font-weight="600">回滚</text>
+  <text class="muted" x="450" y="552" font-size="12">保留上一版部署包 + 数据库备份</text>
+  <text class="muted" x="450" y="572" font-size="12">解压旧包 → 重启 → 验证 @</text>
+
+  <rect class="card" x="800" y="502" width="340" height="92" rx="14"/>
+  <text class="ink" x="820" y="530" font-size="15" font-weight="600">运维</text>
+  <text class="muted" x="820" y="552" font-size="12">systemctl / journalctl / docker logs</text>
+  <text class="muted" x="820" y="572" font-size="12">每周看磁盘、内存、QQ 在线状态</text>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#b9b6ad"/>
+    </marker>
+  </defs>
+</svg>

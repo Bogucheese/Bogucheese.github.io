@@ -55,7 +55,7 @@
             
             
             <span class="meta-item">
-              <a href="/tags/AI-Agent/">AI Agent</a> · <a href="/tags/ZCode/">ZCode</a> · <a href="/tags/FastAPI/">FastAPI</a> · <a href="/tags/Vue3/">Vue3</a> · <a href="/tags/%E7%8B%AC%E7%AB%8B%E5%BC%80%E5%8F%91/">独立开发</a>
+              <a href="/tags/AI-Agent/">AI Agent</a> · <a href="/tags/FastAPI/">FastAPI</a> · <a href="/tags/ZCode/">ZCode</a> · <a href="/tags/Vue3/">Vue3</a> · <a href="/tags/%E7%8B%AC%E7%AB%8B%E5%BC%80%E5%8F%91/">独立开发</a>
             </span>
             
           </div>
@@ -116,6 +116,7 @@
 </tr>
 </tbody></table>
 <p>一开始我试图把这些都塞进一个「学习平台」的抽象里，后来发现不对：这八个模块的数据生命周期完全不同。单词是按天滚动的，真题是按场次组织的，模考是一次性会话，AI 批改是异步任务。它们应该各有各的表和状态机，而不是共享一个万能的学习记录。</p>
+<p><img src="/images/cet6/dashboard.png" alt="六级备考网站概览：词库进度、记忆保持率、今日计划与最近模考"></p>
 <h2 id="二、技术选型：为什么是-FastAPI-Vue3-SQLite"><a href="#二、技术选型：为什么是-FastAPI-Vue3-SQLite" class="headerlink" title="二、技术选型：为什么是 FastAPI + Vue3 + SQLite"></a>二、技术选型：为什么是 FastAPI + Vue3 + SQLite</h2><p>这是一个人用的站，部署在一台 2 核 2G 的轻量服务器上。选型的第一原则是<strong>运维成本低</strong>。</p>
 <ul>
 <li><strong>后端 FastAPI + SQLAlchemy。</strong> Python 生态做数据抓取、文本解析、TTS 最顺手；FastAPI 的自动文档和 Pydantic 校验让接口调试很快。</li>
@@ -224,6 +225,7 @@ READING_COUNT = <span class="hljs-number">30</span></code></pre>
 <p>作文和翻译先由 AI 按 15 分档打分，再折算成 106.5 分制：</p>
 <pre><code class="hljs text">主观题得分 = 15 分制得分 / 15 × 106.5</code></pre>
 
+<p><img src="/images/cet6/papers.png" alt="真题列表：按年份、场次、套数组织，标注套数与听力音频"></p>
 <p>必须说明：这套折算和真实六级的「常模转换」报道分不一样。真实考试会把原始分映射到常模分布，这里只是按题均分做的线性估算，用来观察自己的相对变化，不能当作官方分数。</p>
 <p>交卷后的 AI 批改放在后台线程里，前端只看进度：</p>
 <pre><code class="hljs text">submitted → 客观题判分 → writing 批改 → translation 批改 → graded</code></pre>
@@ -334,15 +336,15 @@ curl -s http://127.0.0.1:8000/api/health
     <ul class="category-list">
       
       <li class="category-item">
-        <a href="/categories/%E6%8A%80%E6%9C%AF%E6%95%99%E7%A8%8B/">
-          <span>技术教程</span>
+        <a href="/categories/%E9%9A%8F%E7%AC%94/">
+          <span>随笔</span>
           <span class="category-count">2</span>
         </a>
       </li>
       
       <li class="category-item">
-        <a href="/categories/%E9%9A%8F%E7%AC%94/">
-          <span>随笔</span>
+        <a href="/categories/%E6%8A%80%E6%9C%AF%E6%95%99%E7%A8%8B/">
+          <span>技术教程</span>
           <span class="category-count">2</span>
         </a>
       </li>
@@ -362,8 +364,8 @@ curl -s http://127.0.0.1:8000/api/health
       </li>
       
       <li class="category-item">
-        <a href="/categories/%E9%A1%B9%E7%9B%AE%E5%AE%9E%E6%88%98/%E5%89%8D%E7%AB%AF/">
-          <span>前端</span>
+        <a href="/categories/%E6%8A%80%E6%9C%AF%E6%95%99%E7%A8%8B/%E6%95%B0%E6%8D%AE%E5%BA%93/">
+          <span>数据库</span>
           <span class="category-count">1</span>
         </a>
       </li>
@@ -376,15 +378,8 @@ curl -s http://127.0.0.1:8000/api/health
       </li>
       
       <li class="category-item">
-        <a href="/categories/%E6%8A%80%E6%9C%AF%E6%95%99%E7%A8%8B/%E6%95%B0%E6%8D%AE%E5%BA%93/">
-          <span>数据库</span>
-          <span class="category-count">1</span>
-        </a>
-      </li>
-      
-      <li class="category-item">
-        <a href="/categories/%E7%BC%96%E7%A8%8B%E6%95%99%E7%A8%8B/">
-          <span>编程教程</span>
+        <a href="/categories/%E9%A1%B9%E7%9B%AE%E5%AE%9E%E6%88%98/%E5%89%8D%E7%AB%AF/">
+          <span>前端</span>
           <span class="category-count">1</span>
         </a>
       </li>
@@ -393,6 +388,13 @@ curl -s http://127.0.0.1:8000/api/health
         <a href="/categories/%E9%A1%B9%E7%9B%AE%E5%AE%9E%E6%88%98/AI/">
           <span>AI</span>
           <span class="category-count">4</span>
+        </a>
+      </li>
+      
+      <li class="category-item">
+        <a href="/categories/%E7%BC%96%E7%A8%8B%E6%95%99%E7%A8%8B/">
+          <span>编程教程</span>
+          <span class="category-count">1</span>
         </a>
       </li>
       
@@ -419,19 +421,19 @@ curl -s http://127.0.0.1:8000/api/health
     <h4 class="module-title">标签</h4>
     <div class="tag-cloud">
       
+      <a href="/tags/%E5%A4%8D%E7%9B%98/" class="tag-item">复盘</a>
+      
+      <a href="/tags/%E8%87%AA%E5%8A%A8%E5%8C%96/" class="tag-item">自动化</a>
+      
       <a href="/tags/AI-Agent/" class="tag-item">AI Agent</a>
+      
+      <a href="/tags/%E5%B7%A5%E7%A8%8B%E5%8C%96/" class="tag-item">工程化</a>
       
       <a href="/tags/LLM/" class="tag-item">LLM</a>
       
       <a href="/tags/%E6%99%BA%E8%83%BD%E4%BD%93/" class="tag-item">智能体</a>
       
       <a href="/tags/%E6%95%99%E7%A8%8B/" class="tag-item">教程</a>
-      
-      <a href="/tags/%E5%A4%8D%E7%9B%98/" class="tag-item">复盘</a>
-      
-      <a href="/tags/%E8%87%AA%E5%8A%A8%E5%8C%96/" class="tag-item">自动化</a>
-      
-      <a href="/tags/%E5%B7%A5%E7%A8%8B%E5%8C%96/" class="tag-item">工程化</a>
       
       <a href="/tags/%E6%B5%8F%E8%A7%88%E5%99%A8%E8%87%AA%E5%8A%A8%E5%8C%96/" class="tag-item">浏览器自动化</a>
       
@@ -447,29 +449,35 @@ curl -s http://127.0.0.1:8000/api/health
       
       <a href="/tags/%E5%AE%B9%E9%94%99/" class="tag-item">容错</a>
       
-      <a href="/tags/ZCode/" class="tag-item">ZCode</a>
-      
-      <a href="/tags/FastAPI/" class="tag-item">FastAPI</a>
-      
-      <a href="/tags/Vue3/" class="tag-item">Vue3</a>
-      
-      <a href="/tags/%E7%8B%AC%E7%AB%8B%E5%BC%80%E5%8F%91/" class="tag-item">独立开发</a>
-      
       <a href="/tags/FSRS/" class="tag-item">FSRS</a>
       
       <a href="/tags/%E8%AE%B0%E5%BF%86%E7%AE%97%E6%B3%95/" class="tag-item">记忆算法</a>
       
       <a href="/tags/%E6%95%B0%E6%8D%AE%E7%AE%A1%E9%81%93/" class="tag-item">数据管道</a>
       
+      <a href="/tags/FastAPI/" class="tag-item">FastAPI</a>
+      
       <a href="/tags/AI-%E6%89%B9%E6%94%B9/" class="tag-item">AI 批改</a>
       
-      <a href="/tags/ADB/" class="tag-item">ADB</a>
+      <a href="/tags/%E5%8D%9A%E5%AE%A2/" class="tag-item">博客</a>
       
-      <a href="/tags/OCR/" class="tag-item">OCR</a>
+      <a href="/tags/Hexo/" class="tag-item">Hexo</a>
       
-      <a href="/tags/PaddleOCR/" class="tag-item">PaddleOCR</a>
+      <a href="/tags/ZCode/" class="tag-item">ZCode</a>
       
-      <a href="/tags/%E7%A7%BB%E5%8A%A8%E7%AB%AF%E8%87%AA%E5%8A%A8%E5%8C%96/" class="tag-item">移动端自动化</a>
+      <a href="/tags/Vue3/" class="tag-item">Vue3</a>
+      
+      <a href="/tags/%E7%8B%AC%E7%AB%8B%E5%BC%80%E5%8F%91/" class="tag-item">独立开发</a>
+      
+      <a href="/tags/OpenTenBase/" class="tag-item">OpenTenBase</a>
+      
+      <a href="/tags/%E5%88%86%E5%B8%83%E5%BC%8F%E6%95%B0%E6%8D%AE%E5%BA%93/" class="tag-item">分布式数据库</a>
+      
+      <a href="/tags/PostgreSQL/" class="tag-item">PostgreSQL</a>
+      
+      <a href="/tags/Ubuntu/" class="tag-item">Ubuntu</a>
+      
+      <a href="/tags/%E6%BA%90%E7%A0%81%E7%BC%96%E8%AF%91/" class="tag-item">源码编译</a>
       
       <a href="/tags/drawio/" class="tag-item">drawio</a>
       
@@ -491,20 +499,6 @@ curl -s http://127.0.0.1:8000/api/health
       
       <a href="/tags/%E8%BF%90%E7%BB%B4/" class="tag-item">运维</a>
       
-      <a href="/tags/%E5%8D%9A%E5%AE%A2/" class="tag-item">博客</a>
-      
-      <a href="/tags/Hexo/" class="tag-item">Hexo</a>
-      
-      <a href="/tags/OpenTenBase/" class="tag-item">OpenTenBase</a>
-      
-      <a href="/tags/%E5%88%86%E5%B8%83%E5%BC%8F%E6%95%B0%E6%8D%AE%E5%BA%93/" class="tag-item">分布式数据库</a>
-      
-      <a href="/tags/PostgreSQL/" class="tag-item">PostgreSQL</a>
-      
-      <a href="/tags/Ubuntu/" class="tag-item">Ubuntu</a>
-      
-      <a href="/tags/%E6%BA%90%E7%A0%81%E7%BC%96%E8%AF%91/" class="tag-item">源码编译</a>
-      
       <a href="/tags/Python/" class="tag-item">Python</a>
       
       <a href="/tags/%E6%95%B0%E6%8D%AE%E5%88%86%E6%9E%90/" class="tag-item">数据分析</a>
@@ -514,14 +508,6 @@ curl -s http://127.0.0.1:8000/api/health
       <a href="/tags/%E5%8F%AF%E8%A7%86%E5%8C%96/" class="tag-item">可视化</a>
       
       <a href="/tags/%E5%85%A5%E9%97%A8%E6%95%99%E7%A8%8B/" class="tag-item">入门教程</a>
-      
-      <a href="/tags/QQ-%E6%9C%BA%E5%99%A8%E4%BA%BA/" class="tag-item">QQ 机器人</a>
-      
-      <a href="/tags/DeepSeek/" class="tag-item">DeepSeek</a>
-      
-      <a href="/tags/OneBot/" class="tag-item">OneBot</a>
-      
-      <a href="/tags/%E5%B7%A5%E5%85%B7%E8%B0%83%E7%94%A8/" class="tag-item">工具调用</a>
       
       <a href="/tags/%E9%83%A8%E7%BD%B2/" class="tag-item">部署</a>
       
@@ -533,15 +519,31 @@ curl -s http://127.0.0.1:8000/api/health
       
       <a href="/tags/Docker/" class="tag-item">Docker</a>
       
-      <a href="/tags/%E6%8A%80%E6%9C%AF%E6%96%87%E6%A1%A3/" class="tag-item">技术文档</a>
+      <a href="/tags/ADB/" class="tag-item">ADB</a>
+      
+      <a href="/tags/OCR/" class="tag-item">OCR</a>
+      
+      <a href="/tags/PaddleOCR/" class="tag-item">PaddleOCR</a>
+      
+      <a href="/tags/%E7%A7%BB%E5%8A%A8%E7%AB%AF%E8%87%AA%E5%8A%A8%E5%8C%96/" class="tag-item">移动端自动化</a>
+      
+      <a href="/tags/QQ-%E6%9C%BA%E5%99%A8%E4%BA%BA/" class="tag-item">QQ 机器人</a>
+      
+      <a href="/tags/DeepSeek/" class="tag-item">DeepSeek</a>
+      
+      <a href="/tags/OneBot/" class="tag-item">OneBot</a>
+      
+      <a href="/tags/%E5%B7%A5%E5%85%B7%E8%B0%83%E7%94%A8/" class="tag-item">工具调用</a>
       
       <a href="/tags/Spring-Boot/" class="tag-item">Spring Boot</a>
-      
-      <a href="/tags/%E9%AB%98%E5%BE%B7%E5%9C%B0%E5%9B%BE/" class="tag-item">高德地图</a>
       
       <a href="/tags/Spring-AI/" class="tag-item">Spring AI</a>
       
       <a href="/tags/%E5%85%A8%E6%A0%88%E9%A1%B9%E7%9B%AE/" class="tag-item">全栈项目</a>
+      
+      <a href="/tags/%E6%8A%80%E6%9C%AF%E6%96%87%E6%A1%A3/" class="tag-item">技术文档</a>
+      
+      <a href="/tags/%E9%AB%98%E5%BE%B7%E5%9C%B0%E5%9B%BE/" class="tag-item">高德地图</a>
       
     </div>
   </div>

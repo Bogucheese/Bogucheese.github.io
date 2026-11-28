@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="700" viewBox="0 0 1200 700" role="img" aria-label="QQai 的 QQ 到 DeepSeek 消息链路">
+  <style>
+    .bg { fill: #f8f8f6; }
+    .card { fill: #ffffff; stroke: #e7e6e1; stroke-width: 1.5; }
+    .accent { fill: #d97757; }
+    .ink { fill: #121212; font-family: "Noto Sans SC","Microsoft YaHei",sans-serif; }
+    .sub { fill: #373734; font-family: "Noto Sans SC","Microsoft YaHei",sans-serif; }
+    .muted { fill: #7b7974; font-family: "Noto Sans SC","Microsoft YaHei",sans-serif; }
+    .mono { fill: #d97757; font-family: "JetBrains Mono","Consolas",monospace; }
+    .arrow { stroke: #b9b6ad; stroke-width: 1.6; fill: none; }
+    .line { stroke: #ece9e2; stroke-width: 1.2; }
+  </style>
+  <rect class="bg" width="1200" height="700"/>
+
+  <text class="ink" x="60" y="60" font-size="30" font-weight="700">QQai 的消息链路</text>
+  <text class="sub" x="60" y="94" font-size="16">真正的难点不在接 API，而在上下文、工具权限、记忆边界和长期运行。</text>
+
+  <!-- chain -->
+  <rect class="card" x="60" y="138" width="240" height="96" rx="14"/>
+  <text class="mono" x="80" y="166" font-size="13">CLIENT</text>
+  <text class="ink" x="80" y="194" font-size="18" font-weight="600">QQ 客户端</text>
+  <text class="muted" x="80" y="216" font-size="12">群聊 @ / 私聊 / 唤醒词</text>
+
+  <rect class="card" x="330" y="138" width="240" height="96" rx="14"/>
+  <text class="mono" x="350" y="166" font-size="13">GATEWAY</text>
+  <text class="ink" x="350" y="194" font-size="18" font-weight="600">NapCatQQ</text>
+  <text class="muted" x="350" y="216" font-size="12">OneBot 11 WebSocket 服务器</text>
+
+  <rect class="card" x="600" y="138" width="240" height="96" rx="14" stroke="#d97757" stroke-width="2"/>
+  <text class="mono" x="620" y="166" font-size="13">BRAIN</text>
+  <text class="ink" x="620" y="194" font-size="18" font-weight="600">bot.py</text>
+  <text class="muted" x="620" y="216" font-size="12">asyncio · 上下文 · 工具循环</text>
+
+  <rect class="card" x="870" y="138" width="270" height="96" rx="14"/>
+  <text class="mono" x="890" y="166" font-size="13">MODEL</text>
+  <text class="ink" x="890" y="194" font-size="18" font-weight="600">DeepSeek API</text>
+  <text class="muted" x="890" y="216" font-size="12">OpenAI 兼容 · function calling</text>
+
+  <path class="arrow" d="M300 186 H324" marker-end="url(#arrow)"/>
+  <path class="arrow" d="M570 186 H594" marker-end="url(#arrow)"/>
+  <path class="arrow" d="M840 186 H864" marker-end="url(#arrow)"/>
+
+  <text class="muted" x="60" y="270" font-size="13" letter-spacing="2">四条边界</text>
+
+  <!-- cards -->
+  <rect class="card" x="60" y="290" width="255" height="220" rx="14"/>
+  <text class="ink" x="80" y="324" font-size="17" font-weight="600">上下文</text>
+  <line class="line" x1="80" y1="338" x2="295" y2="338"/>
+  <text class="muted" x="80" y="364" font-size="12">每用户 / 群 + 人独立</text>
+  <text class="muted" x="80" y="386" font-size="12">群聊可共享上下文</text>
+  <text class="muted" x="80" y="408" font-size="12">最近 20 条 · 2 小时过期</text>
+  <text class="muted" x="80" y="430" font-size="12">/reset 随时清空</text>
+  <text class="muted" x="80" y="452" font-size="12">超长回复按 1200 字分条</text>
+
+  <rect class="card" x="335" y="290" width="255" height="220" rx="14"/>
+  <text class="ink" x="355" y="324" font-size="17" font-weight="600">工具调用</text>
+  <line class="line" x1="355" y1="338" x2="570" y2="338"/>
+  <text class="muted" x="355" y="364" font-size="12">时间 / 计算 / 天气</text>
+  <text class="muted" x="355" y="386" font-size="12">网页读取 / 联网搜索</text>
+  <text class="muted" x="355" y="408" font-size="12">最多 4 轮，失败降级</text>
+  <text class="muted" x="355" y="430" font-size="12">执行层再查一次权限</text>
+  <text class="muted" x="355" y="452" font-size="12">开发者工具群聊一律不可用</text>
+
+  <rect class="card" x="610" y="290" width="255" height="220" rx="14"/>
+  <text class="ink" x="630" y="324" font-size="17" font-weight="600">长期记忆</text>
+  <line class="line" x1="630" y1="338" x2="845" y2="338"/>
+  <text class="muted" x="630" y="364" font-size="12">SQLite 落盘，重启不丢</text>
+  <text class="muted" x="630" y="386" font-size="12">自动提取 + /remember</text>
+  <text class="muted" x="630" y="408" font-size="12">敏感信息拒绝保存</text>
+  <text class="muted" x="630" y="430" font-size="12">/profile /optout /forget</text>
+  <text class="muted" x="630" y="452" font-size="12">超过保留期自动清理</text>
+
+  <rect class="card" x="885" y="290" width="255" height="220" rx="14"/>
+  <text class="ink" x="905" y="324" font-size="17" font-weight="600">安全边界</text>
+  <line class="line" x1="905" y1="338" x2="1120" y2="338"/>
+  <text class="muted" x="905" y="364" font-size="12">群 / 私聊白名单</text>
+  <text class="muted" x="905" y="386" font-size="12">60 次/小时 · 300 次/天</text>
+  <text class="muted" x="905" y="408" font-size="12">SSRF：内网 / 元数据拦截</text>
+  <text class="muted" x="905" y="430" font-size="12">网页内容按不可信数据包裹</text>
+  <text class="muted" x="905" y="452" font-size="12">全局并发 4，会话串行</text>
+
+  <!-- bottom note -->
+  <rect x="60" y="548" width="1080" height="80" rx="14" fill="#ffffff" stroke="#e7e6e1"/>
+  <circle class="accent" cx="86" cy="576" r="4"/>
+  <text class="sub" x="104" y="582" font-size="14">把“模型会犯错”当默认前提：工具权限靠代码检查，网页内容是数据不是指令，记忆随时可查可删。</text>
+  <text class="muted" x="104" y="608" font-size="12">部署篇：NapCat + systemd + 阿里云，公网只开 22，3001 / 6099 只绑 127.0.0.1。</text>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#b9b6ad"/>
+    </marker>
+  </defs>
+</svg>

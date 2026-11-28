@@ -65,11 +65,53 @@ function initSearchFilter() {
   var hero = document.getElementById('hero');
   if (hero) hero.style.display = 'none';
 
+  var listHead = document.querySelector('.article-list-head');
+  if (listHead) listHead.style.display = 'none';
+
   var pagination = document.getElementById('pagination');
   if (pagination) pagination.style.display = 'none';
+}
+
+// 文章配图点击放大
+function initImageLightbox() {
+  var images = document.querySelectorAll('.article-body img');
+  if (!images.length) return;
+
+  var overlay = document.createElement('div');
+  overlay.className = 'image-lightbox';
+  overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-modal', 'true');
+  overlay.innerHTML = '<button type="button" class="lightbox-close" aria-label="关闭">×</button><img alt="">';
+  document.body.appendChild(overlay);
+
+  var big = overlay.querySelector('img');
+
+  function close() {
+    overlay.classList.remove('show');
+    document.body.style.overflow = '';
+  }
+
+  images.forEach(function (img) {
+    img.classList.add('zoomable');
+    img.addEventListener('click', function () {
+      big.src = img.currentSrc || img.src;
+      big.alt = img.alt || '';
+      overlay.classList.add('show');
+      document.body.style.overflow = 'hidden';
+    });
+  });
+
+  overlay.addEventListener('click', function (event) {
+    if (event.target === overlay || event.target.classList.contains('lightbox-close')) close();
+  });
+
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') close();
+  });
 }
 
 document.addEventListener('DOMContentLoaded', function () {
   initCodeCopy();
   initSearchFilter();
+  initImageLightbox();
 });

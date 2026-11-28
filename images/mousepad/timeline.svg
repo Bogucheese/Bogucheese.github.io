@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="560" viewBox="0 0 1200 560" role="img" aria-label="限时抢领的时间线与双端架构">
+  <style>
+    .bg { fill: #f8f8f6; }
+    .card { fill: #ffffff; stroke: #e7e6e1; stroke-width: 1.5; }
+    .accent { fill: #d97757; }
+    .ink { fill: #121212; font-family: "Noto Sans SC","Microsoft YaHei",sans-serif; }
+    .sub { fill: #373734; font-family: "Noto Sans SC","Microsoft YaHei",sans-serif; }
+    .muted { fill: #7b7974; font-family: "Noto Sans SC","Microsoft YaHei",sans-serif; }
+    .mono { fill: #d97757; font-family: "JetBrains Mono","Consolas",monospace; }
+    .arrow { stroke: #b9b6ad; stroke-width: 1.6; fill: none; }
+    .dash { stroke: #d9d5ca; stroke-width: 1.4; stroke-dasharray: 5 5; fill: none; }
+  </style>
+  <rect class="bg" width="1200" height="560"/>
+
+  <text class="ink" x="60" y="62" font-size="30" font-weight="700">一次限时抢领的时间线</text>
+  <text class="sub" x="60" y="96" font-size="16">把不确定的等待，拆成可校准、可重试、可观测的阶段。</text>
+
+  <!-- timeline -->
+  <g>
+    <rect class="card" x="60" y="140" width="160" height="92" rx="14"/>
+    <text class="mono" x="80" y="168" font-size="13">T−5min</text>
+    <text class="ink" x="80" y="194" font-size="17" font-weight="600">兜底任务</text>
+    <text class="muted" x="80" y="216" font-size="12">ZCode 一次性拉起 Ego 端</text>
+
+    <rect class="card" x="250" y="140" width="160" height="92" rx="14"/>
+    <text class="mono" x="270" y="168" font-size="13">T−40s</text>
+    <text class="ink" x="270" y="194" font-size="17" font-weight="600">二次校时</text>
+    <text class="muted" x="270" y="216" font-size="12">3 次采样取中位数偏移</text>
+
+    <rect class="card" x="440" y="140" width="160" height="92" rx="14" stroke="#d97757" stroke-width="2"/>
+    <text class="mono" x="460" y="168" font-size="13">T−0.4s</text>
+    <text class="ink" x="460" y="194" font-size="17" font-weight="600">点火</text>
+    <text class="muted" x="460" y="216" font-size="12">提前量 + 安全余量</text>
+
+    <rect class="card" x="630" y="140" width="160" height="92" rx="14"/>
+    <text class="mono" x="650" y="168" font-size="13">0–20s</text>
+    <text class="ink" x="650" y="194" font-size="17" font-weight="600">爆发重试</text>
+    <text class="muted" x="650" y="216" font-size="12">60ms → 120ms → 250ms</text>
+
+    <rect class="card" x="820" y="140" width="160" height="92" rx="14"/>
+    <text class="mono" x="840" y="168" font-size="13">0–3min</text>
+    <text class="ink" x="840" y="194" font-size="17" font-weight="600">持续复查</text>
+    <text class="muted" x="840" y="216" font-size="12">未拿到明确结果就继续</text>
+
+    <rect class="card" x="1010" y="140" width="130" height="92" rx="14"/>
+    <text class="mono" x="1030" y="168" font-size="13">0–10min</text>
+    <text class="ink" x="1030" y="194" font-size="17" font-weight="600">蹲补货</text>
+    <text class="muted" x="1030" y="216" font-size="12">每 5 秒探测</text>
+
+    <path class="arrow" d="M220 186 H244" marker-end="url(#arrow)"/>
+    <path class="arrow" d="M410 186 H434" marker-end="url(#arrow)"/>
+    <path class="arrow" d="M600 186 H624" marker-end="url(#arrow)"/>
+    <path class="arrow" d="M790 186 H814" marker-end="url(#arrow)"/>
+    <path class="arrow" d="M980 186 H1004" marker-end="url(#arrow)"/>
+  </g>
+
+  <!-- endpoints -->
+  <text class="muted" x="60" y="292" font-size="13" letter-spacing="2">两个执行端</text>
+  <rect class="card" x="60" y="312" width="300" height="86" rx="14"/>
+  <text class="ink" x="82" y="342" font-size="17" font-weight="600">Ego 端 · claim.mjs</text>
+  <text class="muted" x="82" y="367" font-size="12">页面上下文 fetch · 高频请求 · 状态上报</text>
+  <text class="muted" x="82" y="386" font-size="12">不读取、不打印、不外发 Cookie</text>
+
+  <rect class="card" x="400" y="312" width="300" height="86" rx="14"/>
+  <text class="ink" x="422" y="342" font-size="17" font-weight="600">Edge 端 · Tampermonkey</text>
+  <text class="muted" x="422" y="367" font-size="12">独立配置文件 · 朋友的号 · 页面脚本</text>
+  <text class="muted" x="422" y="386" font-size="12">首次需允许访问 127.0.0.1</text>
+
+  <rect class="card" x="740" y="312" width="400" height="86" rx="14" stroke="#d97757" stroke-width="2"/>
+  <text class="ink" x="762" y="342" font-size="17" font-weight="600">本地控制台 · 127.0.0.1:18765</text>
+  <text class="muted" x="762" y="367" font-size="12">五步检查点 · 双端心跳 · 实时画面 · 停止/复位</text>
+  <text class="muted" x="762" y="386" font-size="12">只监听本机，只收运行态，不代理请求</text>
+
+  <path class="arrow" d="M360 355 H394" marker-end="url(#arrow)"/>
+  <path class="arrow" d="M700 355 H734" marker-end="url(#arrow)"/>
+
+  <!-- bottom note -->
+  <rect x="60" y="446" width="1080" height="66" rx="14" fill="#fff" stroke="#e7e6e1"/>
+  <circle class="accent" cx="84" cy="479" r="4"/>
+  <text class="sub" x="100" y="484" font-size="14">工程目标不是“保证抢到”，而是把可控因素拉满：时间更准、请求更稳、失败可解释、结果可复盘。</text>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#b9b6ad"/>
+    </marker>
+  </defs>
+</svg>
