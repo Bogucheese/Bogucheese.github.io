@@ -37,7 +37,7 @@ demo: ""
 
 ![每日单词：新词、拼写复习、短语三条队列；先连记几个，再回头抽查](assets/screenshots/cet6-study.png)
 
-## 技术实现
+## 技术栈
 
 - 后端：Python 3.12 · FastAPI · SQLAlchemy · SQLite（单用户，备份 = 复制一个文件）
 - 前端：Vue 3 · Vite · Pinia · vue-router · 原生 CSS · PWA（vite-plugin-pwa）
@@ -45,6 +45,16 @@ demo: ""
 - 数据管道：懒笔记 76 套真题 + 答案；GitHub 公开源补缺；ECDICT 词库；音频关联与 edge-tts 兜底；所有脚本可独立重跑、导入幂等
 - AI 批改：OpenAI 兼容接口，结构化 JSON 契约，240 秒超时、重试、分数裁剪、启发式降级
 - 部署：阿里云轻量服务器 + systemd + Nginx Basic Auth + 每日 03:30 数据库备份
+
+## Agent 协作
+
+| 阶段 | 提示词目标 | Skill / Tool |
+|---|---|---|
+| 需求/架构 | 模块边界、数据模型、API 契约 | Read、Write |
+| 垂直切片 | 一个模块端到端 + 验收命令 | Bash、`web-gui-tester` |
+| 算法/管道 | FSRS 单测、幂等导入、`parse_warnings` | Python、SQLite |
+| AI 批改 | 严格 JSON 契约 + 超时/重试/降级 | httpx、unittest |
+| 部署 | PWA/APK/云部署 + 备份 | systemd、rsync/ssh |
 
 ## 说明
 

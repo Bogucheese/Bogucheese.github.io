@@ -110,8 +110,21 @@ function initImageLightbox() {
   });
 }
 
+// 宽表格横向滚动：列数 >= 4 时给表格一个最小宽度，避免中文被压成竖排
+function initTableScroll() {
+  document.querySelectorAll('.article-body table').forEach(function (table) {
+    var wrap = document.createElement('div');
+    wrap.className = 'table-scroll';
+    var cols = table.querySelectorAll('thead th').length;
+    if (cols >= 4) wrap.classList.add('table-scroll-wide');
+    table.parentNode.insertBefore(wrap, table);
+    wrap.appendChild(table);
+  });
+}
+
 document.addEventListener('DOMContentLoaded', function () {
   initCodeCopy();
   initSearchFilter();
   initImageLightbox();
+  initTableScroll();
 });

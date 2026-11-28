@@ -55,7 +55,7 @@
             
             
             <span class="meta-item">
-              <a href="/tags/FSRS/">FSRS</a> · <a href="/tags/%E8%AE%B0%E5%BF%86%E7%AE%97%E6%B3%95/">记忆算法</a> · <a href="/tags/%E6%95%B0%E6%8D%AE%E7%AE%A1%E9%81%93/">数据管道</a> · <a href="/tags/FastAPI/">FastAPI</a> · <a href="/tags/AI-%E6%89%B9%E6%94%B9/">AI 批改</a>
+              <a href="/tags/FastAPI/">FastAPI</a> · <a href="/tags/FSRS/">FSRS</a> · <a href="/tags/%E8%AE%B0%E5%BF%86%E7%AE%97%E6%B3%95/">记忆算法</a> · <a href="/tags/%E6%95%B0%E6%8D%AE%E7%AE%A1%E9%81%93/">数据管道</a> · <a href="/tags/AI-%E6%89%B9%E6%94%B9/">AI 批改</a>
             </span>
             
           </div>
@@ -267,6 +267,150 @@ FACTOR = <span class="hljs-number">0.9</span> ** (<span class="hljs-number">1</s
 <li><strong>PWA 缓存会骗人。</strong> Service Worker 缓存了旧版 <code>index.html</code>，后端更新后页面还是旧的。解决方式是给 <code>index.html / sw.js / manifest</code> 加 <code>no-cache</code>，静态资源带 hash。</li>
 <li><strong>手机 IP 会变。</strong> 防火墙按 IP 白名单放行，手机换网就得改规则；这是「安全」和「可用」的取舍，后来接受了手动改 IP 的成本。</li>
 </ol>
+<h2 id="技术栈"><a href="#技术栈" class="headerlink" title="技术栈"></a>技术栈</h2><table>
+<thead>
+<tr>
+<th>层</th>
+<th>选型</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>记忆调度</td>
+<td>FSRS-6（<code>services/srs.py</code>）</td>
+<td>S &#x2F; D &#x2F; R、目标保持率、个人记忆系数</td>
+</tr>
+<tr>
+<td>数据存储</td>
+<td>SQLite（<code>word_progress</code> &#x2F; <code>review_logs</code> &#x2F; <code>exam_attempts</code>）</td>
+<td>学习进度、复习快照、模考成绩</td>
+</tr>
+<tr>
+<td>数据管道</td>
+<td>Python 脚本（懒笔记 &#x2F; GitHub 补充源 &#x2F; ECDICT）</td>
+<td>76 套真题、5400+ 词、音频关联</td>
+</tr>
+<tr>
+<td>音频</td>
+<td>真题 MP3 + edge-tts</td>
+<td>原声优先，缺失场次合成兜底</td>
+</tr>
+<tr>
+<td>AI 批改</td>
+<td>OpenAI 兼容接口 + 严格 JSON 契约</td>
+<td>15 分档评分、逐句纠错、降级粗评</td>
+</tr>
+<tr>
+<td>前端</td>
+<td>Vue 3 + PWA</td>
+<td>记忆看板、单词卡、考试模式</td>
+</tr>
+<tr>
+<td>部署</td>
+<td>阿里云 + systemd + Nginx Basic Auth</td>
+<td>线上运行、每日备份</td>
+</tr>
+<tr>
+<td>工程协作</td>
+<td>ZCode Agent + <code>web-gui-tester</code> + <code>browser-use</code></td>
+<td>算法回放、管道验收、页面回归</td>
+</tr>
+</tbody></table>
+<h2 id="Agent-协作：算法、管道与批改的“可验证”"><a href="#Agent-协作：算法、管道与批改的“可验证”" class="headerlink" title="Agent 协作：算法、管道与批改的“可验证”"></a>Agent 协作：算法、管道与批改的“可验证”</h2><p>上篇讲的是产品级协作；这一篇的协作对象更“硬”：算法、数据、模型输出。共同点是——<strong>先定义契约，再让 Agent 写实现。</strong></p>
+<h3 id="1-分阶段提示词"><a href="#1-分阶段提示词" class="headerlink" title="1. 分阶段提示词"></a>1. 分阶段提示词</h3><table>
+<thead>
+<tr>
+<th>阶段</th>
+<th>提示词目标</th>
+<th>验收标准</th>
+<th>Skill &#x2F; Tool</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>FSRS 契约</td>
+<td>先写公式、边界、四条更新分支和单测</td>
+<td>同天&#x2F;跨天&#x2F;遗忘&#x2F;新词四类用例通过</td>
+<td>Python、unittest</td>
+</tr>
+<tr>
+<td>复习回放</td>
+<td>用 <code>review_logs</code> 回放，校验预测保持率</td>
+<td>曲线与实测可比，异常值可解释</td>
+<td>SQLite、Python</td>
+</tr>
+<tr>
+<td>数据契约</td>
+<td>输出真题&#x2F;词库&#x2F;音频的字段与异常类型</td>
+<td>重复导入不增行，<code>parse_warnings</code> 可追踪</td>
+<td>Python、SQLite</td>
+</tr>
+<tr>
+<td>AI 批改</td>
+<td>严格 JSON schema + 超时&#x2F;重试&#x2F;裁剪&#x2F;降级</td>
+<td>schema 校验通过，失败有粗评</td>
+<td>httpx、unittest</td>
+</tr>
+<tr>
+<td>部署备份</td>
+<td>备份、恢复、健康检查写成可执行步骤</td>
+<td>备份可恢复，服务可重启</td>
+<td>rsync&#x2F;ssh、systemd</td>
+</tr>
+</tbody></table>
+<h3 id="2-关键提示词模板"><a href="#2-关键提示词模板" class="headerlink" title="2. 关键提示词模板"></a>2. 关键提示词模板</h3><p><strong>FSRS：先数学，后代码</strong></p>
+<pre><code class="hljs text">实现 FSRS-6 调度。先不要改 UI。
+输出：R(t,S) 与 I(S,r) 公式、S/D 更新分支、目标保持率反解、四个评分对应的下次间隔。
+要求覆盖：新词、同天复习、跨天答对、跨天遗忘四类用例；先写单测，再写实现。</code></pre>
+
+<p><strong>数据管道：先契约，后导入</strong></p>
+<pre><code class="hljs text">解析 76 套六级真题。先输出数据契约：场次、套数、听力共用、答案编号、缺音频的回退规则。
+再写导入，要求：幂等（重复导入不增行）、失败写 parse_warnings、每个脚本可独立重跑。
+先给我 5 个异常样本，不要直接全量导入。</code></pre>
+
+<p><strong>AI 批改：先 schema，后 prompt</strong></p>
+<pre><code class="hljs text">把作文/翻译批改改成严格 JSON 契约：score_15、band、errors、polished、good_sentences、templates。
+要求：240 秒超时、失败重试一次、分数 clamp 0-15、解析失败降级启发式粗评。
+输出 schema、失败路径和一条降级示例。</code></pre>
+
+<h3 id="3-Skill-Tool-清单"><a href="#3-Skill-Tool-清单" class="headerlink" title="3. Skill &#x2F; Tool 清单"></a>3. Skill &#x2F; Tool 清单</h3><table>
+<thead>
+<tr>
+<th>名称</th>
+<th>在这个项目里做什么</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>web-gui-tester</code></td>
+<td>模考交卷、成绩单、记忆看板的端到端回归</td>
+</tr>
+<tr>
+<td><code>browser-use:control-browser</code></td>
+<td>页面截图、DOM 状态核对、PWA 布局检查</td>
+</tr>
+<tr>
+<td>Python &#x2F; unittest</td>
+<td>FSRS 单测、调度回放、解析器边界用例</td>
+</tr>
+<tr>
+<td>SQLite</td>
+<td>复习日志查询、数据迁移、备份验证</td>
+</tr>
+<tr>
+<td>httpx</td>
+<td>AI 批改请求、超时&#x2F;重试&#x2F;降级验证</td>
+</tr>
+<tr>
+<td>rsync &#x2F; ssh &#x2F; systemd</td>
+<td>部署、日志、备份恢复</td>
+</tr>
+</tbody></table>
+<h3 id="4-我没有交给-Agent-的判断"><a href="#4-我没有交给-Agent-的判断" class="headerlink" title="4. 我没有交给 Agent 的判断"></a>4. 我没有交给 Agent 的判断</h3><ul>
+<li>评分口径：15 分档的档位描述、作文&#x2F;翻译的权重，由人定；</li>
+<li>数据版权：哪些公开源可以用、是否只限个人学习，由人判断；</li>
+<li>分数解释：710 分制是线性估算，必须标注「非官方常模分」；</li>
+<li>Key 与隐私：API Key 只放本机数据库，不写进代码或日志；</li>
+<li>备份策略：保留天数、恢复演练，由人定。</li>
+</ul>
 <h2 id="十、小结"><a href="#十、小结" class="headerlink" title="十、小结"></a>十、小结</h2><p>这个项目最大的收获，不是「用了 FSRS」或「接了大模型」，而是把三件容易糊弄的事做扎实了：</p>
 <ul>
 <li><strong>算法要有日志。</strong> 没有复习日志，就无法校准，也无法证明曲线有效；</li>
@@ -350,13 +494,6 @@ FACTOR = <span class="hljs-number">0.9</span> ** (<span class="hljs-number">1</s
     <ul class="category-list">
       
       <li class="category-item">
-        <a href="/categories/%E9%9A%8F%E7%AC%94/">
-          <span>随笔</span>
-          <span class="category-count">2</span>
-        </a>
-      </li>
-      
-      <li class="category-item">
         <a href="/categories/%E6%8A%80%E6%9C%AF%E6%95%99%E7%A8%8B/">
           <span>技术教程</span>
           <span class="category-count">2</span>
@@ -364,9 +501,9 @@ FACTOR = <span class="hljs-number">0.9</span> ** (<span class="hljs-number">1</s
       </li>
       
       <li class="category-item">
-        <a href="/categories/%E9%A1%B9%E7%9B%AE%E5%AE%9E%E6%88%98/">
-          <span>项目实战</span>
-          <span class="category-count">11</span>
+        <a href="/categories/%E9%9A%8F%E7%AC%94/">
+          <span>随笔</span>
+          <span class="category-count">2</span>
         </a>
       </li>
       
@@ -378,9 +515,9 @@ FACTOR = <span class="hljs-number">0.9</span> ** (<span class="hljs-number">1</s
       </li>
       
       <li class="category-item">
-        <a href="/categories/%E6%8A%80%E6%9C%AF%E6%95%99%E7%A8%8B/%E6%95%B0%E6%8D%AE%E5%BA%93/">
-          <span>数据库</span>
-          <span class="category-count">1</span>
+        <a href="/categories/%E9%A1%B9%E7%9B%AE%E5%AE%9E%E6%88%98/">
+          <span>项目实战</span>
+          <span class="category-count">11</span>
         </a>
       </li>
       
@@ -399,6 +536,13 @@ FACTOR = <span class="hljs-number">0.9</span> ** (<span class="hljs-number">1</s
       </li>
       
       <li class="category-item">
+        <a href="/categories/%E7%BC%96%E7%A8%8B%E6%95%99%E7%A8%8B/">
+          <span>编程教程</span>
+          <span class="category-count">1</span>
+        </a>
+      </li>
+      
+      <li class="category-item">
         <a href="/categories/%E9%A1%B9%E7%9B%AE%E5%AE%9E%E6%88%98/AI/">
           <span>AI</span>
           <span class="category-count">4</span>
@@ -406,8 +550,8 @@ FACTOR = <span class="hljs-number">0.9</span> ** (<span class="hljs-number">1</s
       </li>
       
       <li class="category-item">
-        <a href="/categories/%E7%BC%96%E7%A8%8B%E6%95%99%E7%A8%8B/">
-          <span>编程教程</span>
+        <a href="/categories/%E6%8A%80%E6%9C%AF%E6%95%99%E7%A8%8B/%E6%95%B0%E6%8D%AE%E5%BA%93/">
+          <span>数据库</span>
           <span class="category-count">1</span>
         </a>
       </li>
@@ -435,19 +579,19 @@ FACTOR = <span class="hljs-number">0.9</span> ** (<span class="hljs-number">1</s
     <h4 class="module-title">标签</h4>
     <div class="tag-cloud">
       
-      <a href="/tags/%E5%A4%8D%E7%9B%98/" class="tag-item">复盘</a>
-      
-      <a href="/tags/%E8%87%AA%E5%8A%A8%E5%8C%96/" class="tag-item">自动化</a>
-      
       <a href="/tags/AI-Agent/" class="tag-item">AI Agent</a>
-      
-      <a href="/tags/%E5%B7%A5%E7%A8%8B%E5%8C%96/" class="tag-item">工程化</a>
       
       <a href="/tags/LLM/" class="tag-item">LLM</a>
       
       <a href="/tags/%E6%99%BA%E8%83%BD%E4%BD%93/" class="tag-item">智能体</a>
       
       <a href="/tags/%E6%95%99%E7%A8%8B/" class="tag-item">教程</a>
+      
+      <a href="/tags/%E5%A4%8D%E7%9B%98/" class="tag-item">复盘</a>
+      
+      <a href="/tags/%E8%87%AA%E5%8A%A8%E5%8C%96/" class="tag-item">自动化</a>
+      
+      <a href="/tags/%E5%B7%A5%E7%A8%8B%E5%8C%96/" class="tag-item">工程化</a>
       
       <a href="/tags/%E6%B5%8F%E8%A7%88%E5%99%A8%E8%87%AA%E5%8A%A8%E5%8C%96/" class="tag-item">浏览器自动化</a>
       
@@ -456,6 +600,56 @@ FACTOR = <span class="hljs-number">0.9</span> ** (<span class="hljs-number">1</s
       <a href="/tags/%E7%8A%B6%E6%80%81%E6%9C%BA/" class="tag-item">状态机</a>
       
       <a href="/tags/Tampermonkey/" class="tag-item">Tampermonkey</a>
+      
+      <a href="/tags/ADB/" class="tag-item">ADB</a>
+      
+      <a href="/tags/OCR/" class="tag-item">OCR</a>
+      
+      <a href="/tags/PaddleOCR/" class="tag-item">PaddleOCR</a>
+      
+      <a href="/tags/%E7%A7%BB%E5%8A%A8%E7%AB%AF%E8%87%AA%E5%8A%A8%E5%8C%96/" class="tag-item">移动端自动化</a>
+      
+      <a href="/tags/ZCode/" class="tag-item">ZCode</a>
+      
+      <a href="/tags/FastAPI/" class="tag-item">FastAPI</a>
+      
+      <a href="/tags/Vue3/" class="tag-item">Vue3</a>
+      
+      <a href="/tags/%E7%8B%AC%E7%AB%8B%E5%BC%80%E5%8F%91/" class="tag-item">独立开发</a>
+      
+      <a href="/tags/%E8%B0%83%E5%BA%A6%E5%99%A8/" class="tag-item">调度器</a>
+      
+      <a href="/tags/%E7%8A%B6%E6%80%81%E6%8C%81%E4%B9%85%E5%8C%96/" class="tag-item">状态持久化</a>
+      
+      <a href="/tags/%E7%9C%8B%E9%97%A8%E7%8B%97/" class="tag-item">看门狗</a>
+      
+      <a href="/tags/Flask/" class="tag-item">Flask</a>
+      
+      <a href="/tags/%E8%BF%90%E7%BB%B4/" class="tag-item">运维</a>
+      
+      <a href="/tags/%E5%8D%9A%E5%AE%A2/" class="tag-item">博客</a>
+      
+      <a href="/tags/Hexo/" class="tag-item">Hexo</a>
+      
+      <a href="/tags/drawio/" class="tag-item">drawio</a>
+      
+      <a href="/tags/TypeScript/" class="tag-item">TypeScript</a>
+      
+      <a href="/tags/%E6%80%9D%E7%BB%B4%E5%AF%BC%E5%9B%BE/" class="tag-item">思维导图</a>
+      
+      <a href="/tags/Electron/" class="tag-item">Electron</a>
+      
+      <a href="/tags/%E4%BA%8C%E6%AC%A1%E5%BC%80%E5%8F%91/" class="tag-item">二次开发</a>
+      
+      <a href="/tags/Python/" class="tag-item">Python</a>
+      
+      <a href="/tags/%E6%95%B0%E6%8D%AE%E5%88%86%E6%9E%90/" class="tag-item">数据分析</a>
+      
+      <a href="/tags/Pandas/" class="tag-item">Pandas</a>
+      
+      <a href="/tags/%E5%8F%AF%E8%A7%86%E5%8C%96/" class="tag-item">可视化</a>
+      
+      <a href="/tags/%E5%85%A5%E9%97%A8%E6%95%99%E7%A8%8B/" class="tag-item">入门教程</a>
       
       <a href="/tags/PowerShell/" class="tag-item">PowerShell</a>
       
@@ -469,19 +663,7 @@ FACTOR = <span class="hljs-number">0.9</span> ** (<span class="hljs-number">1</s
       
       <a href="/tags/%E6%95%B0%E6%8D%AE%E7%AE%A1%E9%81%93/" class="tag-item">数据管道</a>
       
-      <a href="/tags/FastAPI/" class="tag-item">FastAPI</a>
-      
       <a href="/tags/AI-%E6%89%B9%E6%94%B9/" class="tag-item">AI 批改</a>
-      
-      <a href="/tags/%E5%8D%9A%E5%AE%A2/" class="tag-item">博客</a>
-      
-      <a href="/tags/Hexo/" class="tag-item">Hexo</a>
-      
-      <a href="/tags/ZCode/" class="tag-item">ZCode</a>
-      
-      <a href="/tags/Vue3/" class="tag-item">Vue3</a>
-      
-      <a href="/tags/%E7%8B%AC%E7%AB%8B%E5%BC%80%E5%8F%91/" class="tag-item">独立开发</a>
       
       <a href="/tags/OpenTenBase/" class="tag-item">OpenTenBase</a>
       
@@ -493,35 +675,19 @@ FACTOR = <span class="hljs-number">0.9</span> ** (<span class="hljs-number">1</s
       
       <a href="/tags/%E6%BA%90%E7%A0%81%E7%BC%96%E8%AF%91/" class="tag-item">源码编译</a>
       
-      <a href="/tags/drawio/" class="tag-item">drawio</a>
+      <a href="/tags/QQ-%E6%9C%BA%E5%99%A8%E4%BA%BA/" class="tag-item">QQ 机器人</a>
       
-      <a href="/tags/TypeScript/" class="tag-item">TypeScript</a>
+      <a href="/tags/DeepSeek/" class="tag-item">DeepSeek</a>
       
-      <a href="/tags/%E6%80%9D%E7%BB%B4%E5%AF%BC%E5%9B%BE/" class="tag-item">思维导图</a>
+      <a href="/tags/OneBot/" class="tag-item">OneBot</a>
       
-      <a href="/tags/Electron/" class="tag-item">Electron</a>
+      <a href="/tags/%E5%B7%A5%E5%85%B7%E8%B0%83%E7%94%A8/" class="tag-item">工具调用</a>
       
-      <a href="/tags/%E4%BA%8C%E6%AC%A1%E5%BC%80%E5%8F%91/" class="tag-item">二次开发</a>
+      <a href="/tags/%E6%8A%80%E6%9C%AF%E6%96%87%E6%A1%A3/" class="tag-item">技术文档</a>
       
-      <a href="/tags/%E8%B0%83%E5%BA%A6%E5%99%A8/" class="tag-item">调度器</a>
+      <a href="/tags/Spring-Boot/" class="tag-item">Spring Boot</a>
       
-      <a href="/tags/%E7%8A%B6%E6%80%81%E6%8C%81%E4%B9%85%E5%8C%96/" class="tag-item">状态持久化</a>
-      
-      <a href="/tags/%E7%9C%8B%E9%97%A8%E7%8B%97/" class="tag-item">看门狗</a>
-      
-      <a href="/tags/Flask/" class="tag-item">Flask</a>
-      
-      <a href="/tags/%E8%BF%90%E7%BB%B4/" class="tag-item">运维</a>
-      
-      <a href="/tags/Python/" class="tag-item">Python</a>
-      
-      <a href="/tags/%E6%95%B0%E6%8D%AE%E5%88%86%E6%9E%90/" class="tag-item">数据分析</a>
-      
-      <a href="/tags/Pandas/" class="tag-item">Pandas</a>
-      
-      <a href="/tags/%E5%8F%AF%E8%A7%86%E5%8C%96/" class="tag-item">可视化</a>
-      
-      <a href="/tags/%E5%85%A5%E9%97%A8%E6%95%99%E7%A8%8B/" class="tag-item">入门教程</a>
+      <a href="/tags/%E9%AB%98%E5%BE%B7%E5%9C%B0%E5%9B%BE/" class="tag-item">高德地图</a>
       
       <a href="/tags/%E9%83%A8%E7%BD%B2/" class="tag-item">部署</a>
       
@@ -533,31 +699,9 @@ FACTOR = <span class="hljs-number">0.9</span> ** (<span class="hljs-number">1</s
       
       <a href="/tags/Docker/" class="tag-item">Docker</a>
       
-      <a href="/tags/ADB/" class="tag-item">ADB</a>
-      
-      <a href="/tags/OCR/" class="tag-item">OCR</a>
-      
-      <a href="/tags/PaddleOCR/" class="tag-item">PaddleOCR</a>
-      
-      <a href="/tags/%E7%A7%BB%E5%8A%A8%E7%AB%AF%E8%87%AA%E5%8A%A8%E5%8C%96/" class="tag-item">移动端自动化</a>
-      
-      <a href="/tags/QQ-%E6%9C%BA%E5%99%A8%E4%BA%BA/" class="tag-item">QQ 机器人</a>
-      
-      <a href="/tags/DeepSeek/" class="tag-item">DeepSeek</a>
-      
-      <a href="/tags/OneBot/" class="tag-item">OneBot</a>
-      
-      <a href="/tags/%E5%B7%A5%E5%85%B7%E8%B0%83%E7%94%A8/" class="tag-item">工具调用</a>
-      
-      <a href="/tags/Spring-Boot/" class="tag-item">Spring Boot</a>
-      
       <a href="/tags/Spring-AI/" class="tag-item">Spring AI</a>
       
       <a href="/tags/%E5%85%A8%E6%A0%88%E9%A1%B9%E7%9B%AE/" class="tag-item">全栈项目</a>
-      
-      <a href="/tags/%E6%8A%80%E6%9C%AF%E6%96%87%E6%A1%A3/" class="tag-item">技术文档</a>
-      
-      <a href="/tags/%E9%AB%98%E5%BE%B7%E5%9C%B0%E5%9B%BE/" class="tag-item">高德地图</a>
       
     </div>
   </div>

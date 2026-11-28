@@ -34,7 +34,7 @@ QQai 是一个把 DeepSeek 接进 QQ 的聊天机器人：群聊 @ 或私聊即�
 
 ![QQai 上云拓扑：公网只开 22，NapCat 的 3001/6099 只绑 127.0.0.1，WebUI 通过 SSH 隧道访问](assets/screenshots/qqai-deploy.svg)
 
-## 技术实现
+## 技术栈
 
 | 模块 | 实现 |
 |---|---|
@@ -44,6 +44,16 @@ QQai 是一个把 DeepSeek 接进 QQ 的聊天机器人：群聊 @ 或私聊即�
 | 工具 | JSON Schema 注册；权限白名单 + 私聊限制 + 群聊一律禁用开发者工具；执行层复核 |
 | 部署 | 阿里云 2 核 2G；Docker 跑 NapCat，systemd 守护 bot；3001/6099 只绑 127.0.0.1，WebUI 走 SSH 隧道 |
 | 更新 | tar.gz 排除 `.env`/`.venv`/`data`；`remote-deploy.sh` 幂等；systemd `Restart=always` |
+
+## Agent 协作
+
+| 阶段 | 提示词目标 | Skill / Tool |
+|---|---|---|
+| 协议对齐 | OneBot 事件、消息段、过滤点 | Read、Bash |
+| 最小链路 | QQ → NapCat → bot → DeepSeek | Python、websockets |
+| 工具权限 | JSON Schema + 执行层复核 | Python、unittest |
+| 安全审计 | SSRF、提示注入、限流 | Read、Bash |
+| 部署 | Docker + systemd + SSH 隧道 | Docker、systemd、SSH |
 
 ## 边界
 

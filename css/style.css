@@ -1281,3 +1281,24 @@ pre:hover .copy-code {
 .lightbox-close:hover {
   background: rgba(0, 0, 0, 0.6);
 }
+
+/* ===== 宽表格横向滚动 ===== */
+.article-body .table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  margin: 1.25em 0;
+}
+
+.article-body .table-scroll table {
+  margin: 0;
+}
+
+.article-body .table-scroll-wide table {
+  min-width: 820px;
+}
+
+.article-body .table-scroll-wide th:first-child,
+.article-body .table-scroll-wide td:first-child {
+  white-space: nowrap;
+}

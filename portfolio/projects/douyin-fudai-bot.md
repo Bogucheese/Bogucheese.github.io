@@ -34,7 +34,7 @@ demo: ""
 
 ![福袋详情页：奖品、任务与倒计时；是否参与由奖品关键词、参考价值和剩余时间共同决定](assets/screenshots/douyin-bag-detail.png)
 
-## 技术实现
+## 技术栈
 
 | 模块 | 实现 |
 |---|---|
@@ -45,6 +45,15 @@ demo: ""
 | 限速 | 小时/10 分钟窗口 + 周期休息 + 验证冷却 |
 | 守护 | watchdog.sh：进程巡检、重启、无线 ADB 重连 |
 | 面板 | Flask 8899，读 state.json / stats.json / config.json |
+
+## Agent 协作
+
+| 阶段 | 提示词目标 | Skill / Tool |
+|---|---|---|
+| 页面盘点 | 页面类型、关键字、误判来源 | Read、Bash |
+| 主循环 | screenshot → OCR → classify → act，每步失败恢复 | Python、PaddleOCR |
+| 调度/守护 | 开奖时间、相对偏移、限速、看门狗 | Python、Bash |
+| 面板验收 | 状态、调度、日志可视化 | `web-gui-tester`、`browser-use` |
 
 ## 边界
 

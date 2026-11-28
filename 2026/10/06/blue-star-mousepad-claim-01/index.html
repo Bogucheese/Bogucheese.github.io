@@ -216,6 +216,147 @@
 <li>两个账号从同一台电脑、同一个公网 IP、几乎同一时间发请求，本身就有活动规则和风控风险。更稳妥的做法是让朋友在他的电脑上运行同一份页面脚本。</li>
 </ul>
 <p>这也是我对这类「限时自动化」的基本态度：<strong>把工程问题解决好，但不要把所有不确定性都当成要突破的对手。</strong></p>
+<h2 id="技术栈"><a href="#技术栈" class="headerlink" title="技术栈"></a>技术栈</h2><table>
+<thead>
+<tr>
+<th>层</th>
+<th>选型</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>执行端 A</td>
+<td>Ego 浏览器 + Node.js（<code>claim.mjs</code>）</td>
+<td>页面上下文请求、时钟校准、状态上报</td>
+</tr>
+<tr>
+<td>执行端 B</td>
+<td>Edge 独立配置文件 + Tampermonkey</td>
+<td>朋友账号的页面脚本、受控停止</td>
+</tr>
+<tr>
+<td>控制面</td>
+<td>PowerShell + 本地 HTTP 服务（<code>127.0.0.1:18765</code>）</td>
+<td>五步检查点、双端心跳、实时画面</td>
+</tr>
+<tr>
+<td>时间基准</td>
+<td>服务端 <code>ts</code> + RTT 中点 + 中位数偏移</td>
+<td>把“12:00”换算成本地触发时间</td>
+</tr>
+<tr>
+<td>通信</td>
+<td>HTTP JSON &#x2F; 心跳上报</td>
+<td>只传运行态，不传 Cookie&#x2F;Token</td>
+</tr>
+<tr>
+<td>工程协作</td>
+<td>ZCode Agent + <code>ego-browser</code> + <code>browser-use</code></td>
+<td>代码迭代、页面验收、截图回归</td>
+</tr>
+</tbody></table>
+<h2 id="Agent-协作：提示词、Skill-与-Tool"><a href="#Agent-协作：提示词、Skill-与-Tool" class="headerlink" title="Agent 协作：提示词、Skill 与 Tool"></a>Agent 协作：提示词、Skill 与 Tool</h2><p>这个项目不是“一句话生成整包代码”。我实际的做法是：先把不确定性列出来，再按垂直切片推进，每一步都给 Agent 一个可执行的验收标准。</p>
+<h3 id="1-分阶段提示词"><a href="#1-分阶段提示词" class="headerlink" title="1. 分阶段提示词"></a>1. 分阶段提示词</h3><table>
+<thead>
+<tr>
+<th>阶段</th>
+<th>我给 Agent 的提示词目标</th>
+<th>验收标准</th>
+<th>Skill &#x2F; Tool</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>约束建模</td>
+<td>读活动页和现有脚本，列出不能做的事与失败模式</td>
+<td>输出约束清单、风险表，不写代码</td>
+<td>Read、页面检查</td>
+</tr>
+<tr>
+<td>时间校准</td>
+<td>实现 RTT 中点 + 中位数 + 二次校准</td>
+<td>3 个样本、偏移可打印、误差预算 &lt; 500ms</td>
+<td>Bash、Node、<code>ego-browser</code></td>
+</tr>
+<tr>
+<td>状态机</td>
+<td>把返回码映射为状态机，给每类重试预算</td>
+<td>7 类返回码全覆盖，无无限重试</td>
+<td>Write&#x2F;Edit、日志回放</td>
+</tr>
+<tr>
+<td>请求节奏</td>
+<td>关键窗口 60ms，窗口外 250ms，20s 爆发</td>
+<td>预算可控，随时可停</td>
+<td>Bash、日志</td>
+</tr>
+<tr>
+<td>双端控制</td>
+<td>设计五步检查点和心跳协议</td>
+<td>双端在线，失败能指出步骤</td>
+<td><code>browser-use</code>、<code>web-gui-tester</code></td>
+</tr>
+<tr>
+<td>演练</td>
+<td>设计不领取的自检和点击演练</td>
+<td>活动前跑通登录、接口、时序</td>
+<td>浏览器截图、控制台</td>
+</tr>
+</tbody></table>
+<h3 id="2-关键提示词模板"><a href="#2-关键提示词模板" class="headerlink" title="2. 关键提示词模板"></a>2. 关键提示词模板</h3><p><strong>约束建模：先让 Agent 学会“不做什么”</strong></p>
+<pre><code class="hljs text">你是这个限时抢领项目的工程师。先不要写代码。
+读 README、claim.mjs 和活动页，输出：
+1) 系统边界：哪些事绝对不能做（Cookie、验证码、批量账号）；
+2) 一次领取从触发到结果的完整状态机；
+3) 每类失败的重试预算和停止条件；
+4) 你需要我补充的 3 个事实。</code></pre>
+
+<p><strong>状态机：把“重试”变成可审计的决策</strong></p>
+<pre><code class="hljs text">把以下返回映射成状态机：尚未开始、已抢光、已领取、登录失效、活动结束、条件不满足、网络错误。
+要求：每类都有明确的下一步、预算上限和终止条件；不要用 HTTP 200 判断成功。
+输出一张表 + 伪代码，先不修改文件。</code></pre>
+
+<p><strong>时间校准：给误差一个预算</strong></p>
+<pre><code class="hljs text">实现时钟校准：连续 3 次请求任务详情，用 RTT 中点估算偏移，取中位数；开始前 20 秒再校准一次。
+验收：打印每次样本、最终偏移和本地触发时间；误差超过 500ms 时告警。</code></pre>
+
+<h3 id="3-Skill-Tool-清单"><a href="#3-Skill-Tool-清单" class="headerlink" title="3. Skill &#x2F; Tool 清单"></a>3. Skill &#x2F; Tool 清单</h3><table>
+<thead>
+<tr>
+<th>名称</th>
+<th>在这个项目里做什么</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>ego-browser</code></td>
+<td>驱动活动页，执行 <code>claim.mjs</code>，在页面上下文发请求</td>
+</tr>
+<tr>
+<td><code>browser-use:control-browser</code></td>
+<td>打开本地控制台，读取双端状态、截图核对</td>
+</tr>
+<tr>
+<td><code>web-gui-tester</code></td>
+<td>控制台和页面脚本的端到端验收、停止&#x2F;重启回归</td>
+</tr>
+<tr>
+<td>Bash</td>
+<td>启动进程、查看日志、模拟网络错误</td>
+</tr>
+<tr>
+<td>Read &#x2F; Write &#x2F; Edit</td>
+<td>代码、配置、复盘文档</td>
+</tr>
+<tr>
+<td>ZCode 一次性任务</td>
+<td>活动当天 11:55 兜底拉起 Ego 端</td>
+</tr>
+</tbody></table>
+<h3 id="4-我没有交给-Agent-的判断"><a href="#4-我没有交给-Agent-的判断" class="headerlink" title="4. 我没有交给 Agent 的判断"></a>4. 我没有交给 Agent 的判断</h3><ul>
+<li>活动规则和账号边界：只做两个号，不做批量、不做代抢；</li>
+<li>提前量：0.4 秒是实测取舍，不是模型拍脑袋；</li>
+<li>停止条件：登录失效、活动结束、条件不满足时必须停；</li>
+<li>合规判断：平台是否允许这类自动化，由人决定。</li>
+</ul>
 <h2 id="八、小结"><a href="#八、小结" class="headerlink" title="八、小结"></a>八、小结</h2><p>上篇讲的是「怎么把一枪打准」：时钟校准、触发窗口、请求节奏、失败分类。下篇讲「怎么确保这一枪一定有人开」——双浏览器怎么协同、控制台怎么做五步检查、心跳和实时画面怎么兜底，以及活动当天真正出问题时怎么定位。</p>
 <p>下一篇见。</p>
 
@@ -294,13 +435,6 @@
     <ul class="category-list">
       
       <li class="category-item">
-        <a href="/categories/%E9%9A%8F%E7%AC%94/">
-          <span>随笔</span>
-          <span class="category-count">2</span>
-        </a>
-      </li>
-      
-      <li class="category-item">
         <a href="/categories/%E6%8A%80%E6%9C%AF%E6%95%99%E7%A8%8B/">
           <span>技术教程</span>
           <span class="category-count">2</span>
@@ -308,9 +442,9 @@
       </li>
       
       <li class="category-item">
-        <a href="/categories/%E9%A1%B9%E7%9B%AE%E5%AE%9E%E6%88%98/">
-          <span>项目实战</span>
-          <span class="category-count">11</span>
+        <a href="/categories/%E9%9A%8F%E7%AC%94/">
+          <span>随笔</span>
+          <span class="category-count">2</span>
         </a>
       </li>
       
@@ -322,9 +456,9 @@
       </li>
       
       <li class="category-item">
-        <a href="/categories/%E6%8A%80%E6%9C%AF%E6%95%99%E7%A8%8B/%E6%95%B0%E6%8D%AE%E5%BA%93/">
-          <span>数据库</span>
-          <span class="category-count">1</span>
+        <a href="/categories/%E9%A1%B9%E7%9B%AE%E5%AE%9E%E6%88%98/">
+          <span>项目实战</span>
+          <span class="category-count">11</span>
         </a>
       </li>
       
@@ -343,6 +477,13 @@
       </li>
       
       <li class="category-item">
+        <a href="/categories/%E7%BC%96%E7%A8%8B%E6%95%99%E7%A8%8B/">
+          <span>编程教程</span>
+          <span class="category-count">1</span>
+        </a>
+      </li>
+      
+      <li class="category-item">
         <a href="/categories/%E9%A1%B9%E7%9B%AE%E5%AE%9E%E6%88%98/AI/">
           <span>AI</span>
           <span class="category-count">4</span>
@@ -350,8 +491,8 @@
       </li>
       
       <li class="category-item">
-        <a href="/categories/%E7%BC%96%E7%A8%8B%E6%95%99%E7%A8%8B/">
-          <span>编程教程</span>
+        <a href="/categories/%E6%8A%80%E6%9C%AF%E6%95%99%E7%A8%8B/%E6%95%B0%E6%8D%AE%E5%BA%93/">
+          <span>数据库</span>
           <span class="category-count">1</span>
         </a>
       </li>
@@ -379,19 +520,19 @@
     <h4 class="module-title">标签</h4>
     <div class="tag-cloud">
       
-      <a href="/tags/%E5%A4%8D%E7%9B%98/" class="tag-item">复盘</a>
-      
-      <a href="/tags/%E8%87%AA%E5%8A%A8%E5%8C%96/" class="tag-item">自动化</a>
-      
       <a href="/tags/AI-Agent/" class="tag-item">AI Agent</a>
-      
-      <a href="/tags/%E5%B7%A5%E7%A8%8B%E5%8C%96/" class="tag-item">工程化</a>
       
       <a href="/tags/LLM/" class="tag-item">LLM</a>
       
       <a href="/tags/%E6%99%BA%E8%83%BD%E4%BD%93/" class="tag-item">智能体</a>
       
       <a href="/tags/%E6%95%99%E7%A8%8B/" class="tag-item">教程</a>
+      
+      <a href="/tags/%E5%A4%8D%E7%9B%98/" class="tag-item">复盘</a>
+      
+      <a href="/tags/%E8%87%AA%E5%8A%A8%E5%8C%96/" class="tag-item">自动化</a>
+      
+      <a href="/tags/%E5%B7%A5%E7%A8%8B%E5%8C%96/" class="tag-item">工程化</a>
       
       <a href="/tags/%E6%B5%8F%E8%A7%88%E5%99%A8%E8%87%AA%E5%8A%A8%E5%8C%96/" class="tag-item">浏览器自动化</a>
       
@@ -400,6 +541,56 @@
       <a href="/tags/%E7%8A%B6%E6%80%81%E6%9C%BA/" class="tag-item">状态机</a>
       
       <a href="/tags/Tampermonkey/" class="tag-item">Tampermonkey</a>
+      
+      <a href="/tags/ADB/" class="tag-item">ADB</a>
+      
+      <a href="/tags/OCR/" class="tag-item">OCR</a>
+      
+      <a href="/tags/PaddleOCR/" class="tag-item">PaddleOCR</a>
+      
+      <a href="/tags/%E7%A7%BB%E5%8A%A8%E7%AB%AF%E8%87%AA%E5%8A%A8%E5%8C%96/" class="tag-item">移动端自动化</a>
+      
+      <a href="/tags/ZCode/" class="tag-item">ZCode</a>
+      
+      <a href="/tags/FastAPI/" class="tag-item">FastAPI</a>
+      
+      <a href="/tags/Vue3/" class="tag-item">Vue3</a>
+      
+      <a href="/tags/%E7%8B%AC%E7%AB%8B%E5%BC%80%E5%8F%91/" class="tag-item">独立开发</a>
+      
+      <a href="/tags/%E8%B0%83%E5%BA%A6%E5%99%A8/" class="tag-item">调度器</a>
+      
+      <a href="/tags/%E7%8A%B6%E6%80%81%E6%8C%81%E4%B9%85%E5%8C%96/" class="tag-item">状态持久化</a>
+      
+      <a href="/tags/%E7%9C%8B%E9%97%A8%E7%8B%97/" class="tag-item">看门狗</a>
+      
+      <a href="/tags/Flask/" class="tag-item">Flask</a>
+      
+      <a href="/tags/%E8%BF%90%E7%BB%B4/" class="tag-item">运维</a>
+      
+      <a href="/tags/%E5%8D%9A%E5%AE%A2/" class="tag-item">博客</a>
+      
+      <a href="/tags/Hexo/" class="tag-item">Hexo</a>
+      
+      <a href="/tags/drawio/" class="tag-item">drawio</a>
+      
+      <a href="/tags/TypeScript/" class="tag-item">TypeScript</a>
+      
+      <a href="/tags/%E6%80%9D%E7%BB%B4%E5%AF%BC%E5%9B%BE/" class="tag-item">思维导图</a>
+      
+      <a href="/tags/Electron/" class="tag-item">Electron</a>
+      
+      <a href="/tags/%E4%BA%8C%E6%AC%A1%E5%BC%80%E5%8F%91/" class="tag-item">二次开发</a>
+      
+      <a href="/tags/Python/" class="tag-item">Python</a>
+      
+      <a href="/tags/%E6%95%B0%E6%8D%AE%E5%88%86%E6%9E%90/" class="tag-item">数据分析</a>
+      
+      <a href="/tags/Pandas/" class="tag-item">Pandas</a>
+      
+      <a href="/tags/%E5%8F%AF%E8%A7%86%E5%8C%96/" class="tag-item">可视化</a>
+      
+      <a href="/tags/%E5%85%A5%E9%97%A8%E6%95%99%E7%A8%8B/" class="tag-item">入门教程</a>
       
       <a href="/tags/PowerShell/" class="tag-item">PowerShell</a>
       
@@ -413,19 +604,7 @@
       
       <a href="/tags/%E6%95%B0%E6%8D%AE%E7%AE%A1%E9%81%93/" class="tag-item">数据管道</a>
       
-      <a href="/tags/FastAPI/" class="tag-item">FastAPI</a>
-      
       <a href="/tags/AI-%E6%89%B9%E6%94%B9/" class="tag-item">AI 批改</a>
-      
-      <a href="/tags/%E5%8D%9A%E5%AE%A2/" class="tag-item">博客</a>
-      
-      <a href="/tags/Hexo/" class="tag-item">Hexo</a>
-      
-      <a href="/tags/ZCode/" class="tag-item">ZCode</a>
-      
-      <a href="/tags/Vue3/" class="tag-item">Vue3</a>
-      
-      <a href="/tags/%E7%8B%AC%E7%AB%8B%E5%BC%80%E5%8F%91/" class="tag-item">独立开发</a>
       
       <a href="/tags/OpenTenBase/" class="tag-item">OpenTenBase</a>
       
@@ -437,35 +616,19 @@
       
       <a href="/tags/%E6%BA%90%E7%A0%81%E7%BC%96%E8%AF%91/" class="tag-item">源码编译</a>
       
-      <a href="/tags/drawio/" class="tag-item">drawio</a>
+      <a href="/tags/QQ-%E6%9C%BA%E5%99%A8%E4%BA%BA/" class="tag-item">QQ 机器人</a>
       
-      <a href="/tags/TypeScript/" class="tag-item">TypeScript</a>
+      <a href="/tags/DeepSeek/" class="tag-item">DeepSeek</a>
       
-      <a href="/tags/%E6%80%9D%E7%BB%B4%E5%AF%BC%E5%9B%BE/" class="tag-item">思维导图</a>
+      <a href="/tags/OneBot/" class="tag-item">OneBot</a>
       
-      <a href="/tags/Electron/" class="tag-item">Electron</a>
+      <a href="/tags/%E5%B7%A5%E5%85%B7%E8%B0%83%E7%94%A8/" class="tag-item">工具调用</a>
       
-      <a href="/tags/%E4%BA%8C%E6%AC%A1%E5%BC%80%E5%8F%91/" class="tag-item">二次开发</a>
+      <a href="/tags/%E6%8A%80%E6%9C%AF%E6%96%87%E6%A1%A3/" class="tag-item">技术文档</a>
       
-      <a href="/tags/%E8%B0%83%E5%BA%A6%E5%99%A8/" class="tag-item">调度器</a>
+      <a href="/tags/Spring-Boot/" class="tag-item">Spring Boot</a>
       
-      <a href="/tags/%E7%8A%B6%E6%80%81%E6%8C%81%E4%B9%85%E5%8C%96/" class="tag-item">状态持久化</a>
-      
-      <a href="/tags/%E7%9C%8B%E9%97%A8%E7%8B%97/" class="tag-item">看门狗</a>
-      
-      <a href="/tags/Flask/" class="tag-item">Flask</a>
-      
-      <a href="/tags/%E8%BF%90%E7%BB%B4/" class="tag-item">运维</a>
-      
-      <a href="/tags/Python/" class="tag-item">Python</a>
-      
-      <a href="/tags/%E6%95%B0%E6%8D%AE%E5%88%86%E6%9E%90/" class="tag-item">数据分析</a>
-      
-      <a href="/tags/Pandas/" class="tag-item">Pandas</a>
-      
-      <a href="/tags/%E5%8F%AF%E8%A7%86%E5%8C%96/" class="tag-item">可视化</a>
-      
-      <a href="/tags/%E5%85%A5%E9%97%A8%E6%95%99%E7%A8%8B/" class="tag-item">入门教程</a>
+      <a href="/tags/%E9%AB%98%E5%BE%B7%E5%9C%B0%E5%9B%BE/" class="tag-item">高德地图</a>
       
       <a href="/tags/%E9%83%A8%E7%BD%B2/" class="tag-item">部署</a>
       
@@ -477,31 +640,9 @@
       
       <a href="/tags/Docker/" class="tag-item">Docker</a>
       
-      <a href="/tags/ADB/" class="tag-item">ADB</a>
-      
-      <a href="/tags/OCR/" class="tag-item">OCR</a>
-      
-      <a href="/tags/PaddleOCR/" class="tag-item">PaddleOCR</a>
-      
-      <a href="/tags/%E7%A7%BB%E5%8A%A8%E7%AB%AF%E8%87%AA%E5%8A%A8%E5%8C%96/" class="tag-item">移动端自动化</a>
-      
-      <a href="/tags/QQ-%E6%9C%BA%E5%99%A8%E4%BA%BA/" class="tag-item">QQ 机器人</a>
-      
-      <a href="/tags/DeepSeek/" class="tag-item">DeepSeek</a>
-      
-      <a href="/tags/OneBot/" class="tag-item">OneBot</a>
-      
-      <a href="/tags/%E5%B7%A5%E5%85%B7%E8%B0%83%E7%94%A8/" class="tag-item">工具调用</a>
-      
-      <a href="/tags/Spring-Boot/" class="tag-item">Spring Boot</a>
-      
       <a href="/tags/Spring-AI/" class="tag-item">Spring AI</a>
       
       <a href="/tags/%E5%85%A8%E6%A0%88%E9%A1%B9%E7%9B%AE/" class="tag-item">全栈项目</a>
-      
-      <a href="/tags/%E6%8A%80%E6%9C%AF%E6%96%87%E6%A1%A3/" class="tag-item">技术文档</a>
-      
-      <a href="/tags/%E9%AB%98%E5%BE%B7%E5%9C%B0%E5%9B%BE/" class="tag-item">高德地图</a>
       
     </div>
   </div>
