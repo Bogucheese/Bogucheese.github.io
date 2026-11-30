@@ -4,7 +4,7 @@ description: 双浏览器 + 本地控制台：时间校准、失败分类与双�
 category: 自动化
 tags: [Node.js, 浏览器自动化, PowerShell, Tampermonkey, 状态机]
 cover: assets/covers/blue-star-mousepad.jpg
-date: 2026-10-06
+date: 2026-11-26
 status: 已完成
 featured: false
 github: ""

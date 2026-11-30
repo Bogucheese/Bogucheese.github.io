@@ -4,7 +4,7 @@ description: FastAPI + Vue3 + SQLite 的个人六级备考站：FSRS-6 单词、
 category: Web
 tags: [FastAPI, Vue 3, SQLite, FSRS, PWA, AI 批改]
 cover: assets/covers/cet6-practice.jpg
-date: 2026-10-18
+date: 2026-11-12
 status: 已完成
 featured: false
 github: ""

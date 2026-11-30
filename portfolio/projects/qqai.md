@@ -4,7 +4,7 @@ description: 把 DeepSeek 接进 QQ：NapCat/OneBot 11、上下文、工具调�
 category: AI
 tags: [Python, DeepSeek, OneBot, NapCat, Docker, systemd]
 cover: assets/covers/qqai.jpg
-date: 2026-11-11
+date: 2026-11-23
 status: 已完成
 featured: false
 github: ""

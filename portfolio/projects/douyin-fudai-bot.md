@@ -4,7 +4,7 @@ description: ADB + PaddleOCR 的直播间自动化：页面状态机、多房间
 category: 自动化
 tags: [Python, ADB, PaddleOCR, Flask, OCR, 定时任务]
 cover: assets/covers/douyin-fudai.jpg
-date: 2026-10-30
+date: 2026-11-28
 status: 开发中
 featured: false
 github: ""

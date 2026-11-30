@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="一个专注于编程实践、技术分享与个人成长的博客。">
+  <meta name="keywords" content="编程, 技术博客, 前端, 后端, 学习笔记">
+  <title>Agent 实战：我用 ZCode 从零搭了一个六级备考网站（上） - LZH Code Blog</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400&family=Source+Serif+4:ital,wght@0,400;1,400&display=swap">
+  <link rel="stylesheet" href="/css/style.css">
+  
+<meta name="generator" content="Hexo 8.1.2"></head>
+
+<body>
+  <header class="site-header">
+  <div class="header-container">
+    <a href="/" class="logo">
+      LZH Code Blog<span class="logo-dot">.</span>
+    </a>
+    <nav class="header-nav">
+      
+      <a href="/" class="nav-link ">首页</a>
+      
+      <a href="/archives/" class="nav-link ">归档</a>
+      
+      <a href="/categories/" class="nav-link ">分类</a>
+      
+      <a href="/tags/" class="nav-link ">标签</a>
+      
+      <a href="/portfolio/" class="nav-link ">作品集</a>
+      
+      <a href="/about/" class="nav-link ">关于</a>
+      
+    </nav>
+    <form class="search-box" action="/" method="get" role="search">
+      <input type="search" name="search" class="search-input" placeholder="搜索文章…" aria-label="搜索文章">
+    </form>
+  </div>
+</header>
+
+
+  <div class="main-container">
+    <main class="content-left">
+      <article class="article-detail">
+        <header class="article-header">
+          <h1 class="article-title-detail">Agent 实战：我用 ZCode 从零搭了一个六级备考网站（上）</h1>
+          <div class="article-meta article-meta-detail">
+            <span class="meta-item">2026-11-12</span>
+            
+            <span class="meta-item">
+              <a href="/categories/%E9%A1%B9%E7%9B%AE%E5%AE%9E%E6%88%98/">项目实战</a> / <a href="/categories/%E9%A1%B9%E7%9B%AE%E5%AE%9E%E6%88%98/AI/">AI</a>
+            </span>
+            
+            
+            <span class="meta-item">
+              <a href="/tags/AI-Agent/">AI Agent</a> · <a href="/tags/ZCode/">ZCode</a> · <a href="/tags/FastAPI/">FastAPI</a> · <a href="/tags/Vue3/">Vue3</a> · <a href="/tags/%E7%8B%AC%E7%AB%8B%E5%BC%80%E5%8F%91/">独立开发</a>
+            </span>
+            
+          </div>
+        </header>
+
+        <div class="article-body">
+          <blockquote>
+<p>最初的起意只有一句话：我想按自己的节奏刷六级真题、背单词，并且让 AI 按六级标准批改作文和翻译。<br>后来它长成了一个完整的个人备考站：历年真题、每日单词、听力、130 分钟模考、AI 批改、成绩曲线，手机还能装成 PWA。<br>这篇文章复盘产品拆解、技术选型和 Agent 协作方式；算法和数据管道放在下篇。</p>
+</blockquote>
+<h2 id="一、一句话需求，拆成八个模块"><a href="#一、一句话需求，拆成八个模块" class="headerlink" title="一、一句话需求，拆成八个模块"></a>一、一句话需求，拆成八个模块</h2><p>「六级备考网站」听起来像一个页面，实际拆开是八个互相独立、又共享数据的模块：</p>
+<table>
+<thead>
+<tr>
+<th>模块</th>
+<th>要做的事</th>
+<th>难点</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>每日单词</td>
+<td>按遗忘曲线安排新词与复习</td>
+<td>调度算法，不是简单的「今天背 20 个」</td>
+</tr>
+<tr>
+<td>记忆曲线</td>
+<td>展示保持率、复习量、记忆强度</td>
+<td>需要完整的复习日志，不能事后补</td>
+</tr>
+<tr>
+<td>词库</td>
+<td>六级大纲词汇的搜索、筛选、发音</td>
+<td>数据清洗与词形变化</td>
+</tr>
+<tr>
+<td>真题</td>
+<td>2015–2026 年历年卷，按场次&#x2F;套数组织</td>
+<td>多题多卷、答案解析、结构不统一</td>
+</tr>
+<tr>
+<td>听力</td>
+<td>真题原声，缺失时 TTS 兜底</td>
+<td>音频与场次的对应关系</td>
+</tr>
+<tr>
+<td>考试模式</td>
+<td>130 分钟严格计时、答题卡、自动保存</td>
+<td>断点恢复与提交后的异步批改</td>
+</tr>
+<tr>
+<td>AI 批改</td>
+<td>作文&#x2F;翻译按 15 分档打分、逐句纠错</td>
+<td>结构化输出、超时降级、评分稳定性</td>
+</tr>
+<tr>
+<td>成绩单</td>
+<td>710 分制曲线、425 过线</td>
+<td>分数折算与「仅供参考」的边界</td>
+</tr>
+</tbody></table>
+<p>一开始我试图把这些都塞进一个「学习平台」的抽象里，后来发现不对：这八个模块的数据生命周期完全不同。单词是按天滚动的，真题是按场次组织的，模考是一次性会话，AI 批改是异步任务。它们应该各有各的表和状态机，而不是共享一个万能的学习记录。</p>
+<p><img src="/images/cet6/dashboard.png" alt="六级备考网站概览：词库进度、记忆保持率、今日计划与最近模考"></p>
+<h2 id="二、技术选型：为什么是-FastAPI-Vue3-SQLite"><a href="#二、技术选型：为什么是-FastAPI-Vue3-SQLite" class="headerlink" title="二、技术选型：为什么是 FastAPI + Vue3 + SQLite"></a>二、技术选型：为什么是 FastAPI + Vue3 + SQLite</h2><p>这是一个人用的站，部署在一台 2 核 2G 的轻量服务器上。选型的第一原则是<strong>运维成本低</strong>。</p>
+<ul>
+<li><strong>后端 FastAPI + SQLAlchemy。</strong> Python 生态做数据抓取、文本解析、TTS 最顺手；FastAPI 的自动文档和 Pydantic 校验让接口调试很快。</li>
+<li><strong>SQLite。</strong> 单用户、读多写少、数据量在几百 MB 以内，一个文件就是全部数据。备份等于复制文件，迁移等于 scp。</li>
+<li><strong>前端 Vue3 + Vite + Pinia + vue-router。</strong> 页面状态多但不复杂，原生 CSS 足够，没有引入重型 UI 库。</li>
+<li><strong>PWA + WebView APK。</strong> 先让手机浏览器「添加到主屏幕」，再用一个极简 WebView 壳打出 APK，避免上架和签名分发的一堆事。</li>
+<li><strong>edge-tts 兜底。</strong> 少数场次缺真题原声，用微软的免费语音接口合成，并在页面上明确标注「AI 合成音频」。</li>
+</ul>
+<p>没有用 Next.js，也没有上 PostgreSQL。不是它们不好，而是这个项目的瓶颈不在框架，而在数据质量和复习算法。把运维复杂度降下来，才有时间处理真正的问题。</p>
+<h2 id="三、架构总览"><a href="#三、架构总览" class="headerlink" title="三、架构总览"></a>三、架构总览</h2><pre><code class="hljs text">Vue3 / PWA / Android WebView
+        │  /api
+        ▼
+FastAPI（routers + services）
+  ├─ study      单词、复习、每日计划
+  ├─ papers     真题列表与详情
+  ├─ exams      模考会话、交卷、成绩
+  ├─ drills     分题型练习
+  ├─ essays     作文/翻译批改
+  ├─ settings   词量、目标保持率、AI Key
+  └─ stats      看板、记忆曲线、成绩历史
+        │
+        ├─ services/srs.py       FSRS-6 调度
+        ├─ services/grading.py   AI 评分 + 启发式兜底
+        ├─ SQLite（app.db）
+        └─ /media（听力音频）</code></pre>
+
+<p>数据管道是独立的脚本目录，不和 Web 服务耦合：</p>
+<pre><code class="hljs text">backend/scripts/
+  ├─ lazynote_pipeline.py   抓取/解析 76 套真题与答案
+  ├─ build_vocab.py         从 ECDICT 构建六级词库
+  ├─ audio_pipeline.py      关联 MP3，缺失场次用 TTS 合成
+  ├─ parse_papers.py        补充源解析
+  └─ fetch_sources.py       可选补充抓取</code></pre>
+
+<p>这些脚本都可以单独重跑，导入过程做幂等：同一套卷重复导入不会产生重复记录，解析警告会写进 <code>parse_warnings</code>，方便回头修数据。</p>
+<h2 id="四、数据模型：把「刷题」拆成可查询的对象"><a href="#四、数据模型：把「刷题」拆成可查询的对象" class="headerlink" title="四、数据模型：把「刷题」拆成可查询的对象"></a>四、数据模型：把「刷题」拆成可查询的对象</h2><p>核心表不多，但每张表都对应一个明确的问题。</p>
+<table>
+<thead>
+<tr>
+<th>表</th>
+<th>回答什么问题</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>words</code></td>
+<td>这个词什么意思、音标、词频、柯林斯星级、真题出现次数</td>
+</tr>
+<tr>
+<td><code>word_progress</code></td>
+<td>这个词我学到哪了：S&#x2F;D&#x2F;R、下次到期、复习次数</td>
+</tr>
+<tr>
+<td><code>review_logs</code></td>
+<td>每次复习前的 S&#x2F;D、预测保持率、实际是否记得</td>
+</tr>
+<tr>
+<td><code>exam_sessions</code> &#x2F; <code>papers</code></td>
+<td>哪一年哪一场、第几套、试卷结构、音频</td>
+</tr>
+<tr>
+<td><code>exam_attempts</code></td>
+<td>我这次模考的答案、客观题得分、主观题批改、总分</td>
+</tr>
+<tr>
+<td><code>drill_attempts</code></td>
+<td>分题型练习的组卷内容与结果</td>
+</tr>
+<tr>
+<td><code>daily_plans</code></td>
+<td>今天的新词和复习词清单，以及完成情况</td>
+</tr>
+<tr>
+<td><code>settings</code></td>
+<td>每日新词数、目标保持率、AI 服务商与 Key</td>
+</tr>
+</tbody></table>
+<p>几个关键取舍：</p>
+<ol>
+<li><strong>试卷内容存 JSON，不拆成几十张题表。</strong> 六级卷型固定但字段多，拆表会让解析和渲染都变重；JSON 更适合「整卷读取、整卷提交」。</li>
+<li><strong>进度与词条分离。</strong> 词库是只读的公共数据，进度是个人状态。重建词库不会影响学习记录。</li>
+<li><strong>复习日志存快照。</strong> 每次复习都记录复习前的 S&#x2F;D、预测保持率和实际结果，之后才能画「模型预测 vs 实测」的曲线，也才能校准个人记忆系数。</li>
+<li><strong>旧数据可迁移。</strong> 早期版本用的是 SM-2 的 <code>interval_days / ease</code>，后来切 FSRS-6，启动时自动把旧字段换算成 S&#x2F;D 初值，历史到期日保留为兼容字段。</li>
+</ol>
+<h2 id="五、考试模式：130-分钟的确定性流程"><a href="#五、考试模式：130-分钟的确定性流程" class="headerlink" title="五、考试模式：130 分钟的确定性流程"></a>五、考试模式：130 分钟的确定性流程</h2><p>模考页面是整个项目里状态最多的部分：</p>
+<ul>
+<li>总时长 130 分钟；</li>
+<li>写作 30 分钟、听力 30 分钟、阅读 40 分钟、翻译 30 分钟；</li>
+<li>听力 25 题、阅读 30 题，答题卡统一编号；</li>
+<li>每选一题、每写一段，前端都会自动保存；</li>
+<li>中途刷新或断网，重新进入可以恢复；</li>
+<li>交卷后客观题立即判分，主观题进入后台批改，前端轮询进度。</li>
+</ul>
+<p>判分规则写在配置里，不散落在页面中：</p>
+<pre><code class="hljs python">FULL_SCORE = <span class="hljs-number">710</span>
+LISTEN_FULL = <span class="hljs-number">248.5</span>
+READING_FULL = <span class="hljs-number">248.5</span>
+WRITING_FULL = <span class="hljs-number">106.5</span>
+TRANSLATION_FULL = <span class="hljs-number">106.5</span>
+LISTEN_COUNT = <span class="hljs-number">25</span>
+READING_COUNT = <span class="hljs-number">30</span></code></pre>
+
+<p>客观题按题均分折算：</p>
+<pre><code class="hljs text">听力得分 = 听力正确数 / 25 × 248.5
+阅读得分 = 阅读正确数 / 30 × 248.5</code></pre>
+
+<p>作文和翻译先由 AI 按 15 分档打分，再折算成 106.5 分制：</p>
+<pre><code class="hljs text">主观题得分 = 15 分制得分 / 15 × 106.5</code></pre>
+
+<p><img src="/images/cet6/papers.png" alt="真题列表：按年份、场次、套数组织，标注套数与听力音频"></p>
+<p>必须说明：这套折算和真实六级的「常模转换」报道分不一样。真实考试会把原始分映射到常模分布，这里只是按题均分做的线性估算，用来观察自己的相对变化，不能当作官方分数。</p>
+<p>交卷后的 AI 批改放在后台线程里，前端只看进度：</p>
+<pre><code class="hljs text">submitted → 客观题判分 → writing 批改 → translation 批改 → graded</code></pre>
+
+<p>这样即使 AI 接口很慢，交卷动作也不会卡住；批改失败会降级成本地启发式粗评，并明确标注「未配置 AI &#x2F; AI 超时」，而不是假装给了 precision 分数。</p>
+<h2 id="六、手机端：先-PWA，再-APK"><a href="#六、手机端：先-PWA，再-APK" class="headerlink" title="六、手机端：先 PWA，再 APK"></a>六、手机端：先 PWA，再 APK</h2><p>这个站的手机端经历了两步。</p>
+<p><strong>第一步，PWA。</strong> 前端构建后由 FastAPI 同源托管，手机访问 <code>http://电脑IP:8000</code>，Android Chrome 可以「安装应用」，iPhone Safari 可以「添加到主屏幕」。Service Worker 缓存静态资源，单词进度和成绩仍然走接口。</p>
+<p><strong>第二步，Android WebView 壳。</strong> 用原生 WebView 包一个 APK，首次打开填服务器地址、用户名和密码，之后就是一个独立图标的应用。没有 Gradle 依赖，构建脚本直接调用 Android SDK，升级时必须用同一个 keystore 签名。</p>
+<p>中间踩的最大的坑是 WSL2 的网络：手机连的是家里 Wi-Fi，但 WSL2 在 NAT 后面，手机访问不到 WSL 的地址。解决办法是在 Windows 上做端口转发：</p>
+<pre><code class="hljs powershell">netsh interface portproxy add v4tov4 `
+  listenaddress=&lt;Windows Wi<span class="hljs-literal">-Fi</span> IP&gt; listenport=<span class="hljs-number">8000</span> `
+  connectaddress=&lt;WSL IP&gt; connectport=<span class="hljs-number">8000</span></code></pre>
+
+<p>再补一条防火墙规则。这件事让我意识到：<strong>「本机能跑」和「手机能访问」之间，隔着一层网络地址转换。</strong></p>
+<h2 id="技术栈"><a href="#技术栈" class="headerlink" title="技术栈"></a>技术栈</h2><table>
+<thead>
+<tr>
+<th>层</th>
+<th>选型</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>前端</td>
+<td>Vue 3 + Vite + Pinia + vue-router</td>
+<td>SPA、考试模式、PWA</td>
+</tr>
+<tr>
+<td>后端</td>
+<td>Python 3.12 + FastAPI + SQLAlchemy</td>
+<td>API、ORM、后台批改任务</td>
+</tr>
+<tr>
+<td>存储</td>
+<td>SQLite（<code>backend/data/app.db</code>）</td>
+<td>单用户、单文件备份、低运维</td>
+</tr>
+<tr>
+<td>记忆算法</td>
+<td>FSRS-6（自实现）</td>
+<td>每个词独立维护 S &#x2F; D &#x2F; R</td>
+</tr>
+<tr>
+<td>音频</td>
+<td>真题 MP3 + edge-tts</td>
+<td>原声优先，缺失场次 TTS 兜底</td>
+</tr>
+<tr>
+<td>AI 批改</td>
+<td>OpenAI 兼容接口（DeepSeek &#x2F; GLM &#x2F; OpenAI &#x2F; Qwen &#x2F; 方舟 &#x2F; CommandCode）</td>
+<td>作文&#x2F;翻译 15 分档评分</td>
+</tr>
+<tr>
+<td>手机端</td>
+<td>PWA + Android WebView 壳</td>
+<td>主屏幕安装、独立 APK</td>
+</tr>
+<tr>
+<td>部署</td>
+<td>阿里云 + systemd + Nginx Basic Auth</td>
+<td>线上运行与每日备份</td>
+</tr>
+<tr>
+<td>工程协作</td>
+<td>ZCode Agent + <code>web-gui-tester</code> + <code>browser-use</code></td>
+<td>垂直切片、E2E、截图回归</td>
+</tr>
+</tbody></table>
+<h2 id="七、Agent-协作：我如何给它可验证的反馈回路"><a href="#七、Agent-协作：我如何给它可验证的反馈回路" class="headerlink" title="七、Agent 协作：我如何给它可验证的反馈回路"></a>七、Agent 协作：我如何给它可验证的反馈回路</h2><p>这个项目大量使用了 ZCode 的 Agent 能力，但不是「一句话生成一个网站」。真正有效的方式是把它当成一个执行力很强、但需要明确验收标准的工程师。</p>
+<h3 id="1-六段式提示词"><a href="#1-六段式提示词" class="headerlink" title="1. 六段式提示词"></a>1. 六段式提示词</h3><table>
+<thead>
+<tr>
+<th>阶段</th>
+<th>提示词目标</th>
+<th>验收标准</th>
+<th>Skill &#x2F; Tool</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>需求澄清</td>
+<td>读现有代码和数据源，输出模块边界、非目标、验收标准</td>
+<td>一张模块表 + 明确的非目标</td>
+<td>Read、Bash</td>
+</tr>
+<tr>
+<td>架构设计</td>
+<td>给出目录、数据表、API 契约、错误码</td>
+<td>契约可被前端直接消费</td>
+<td>Read &#x2F; Write</td>
+</tr>
+<tr>
+<td>垂直切片</td>
+<td>实现一个模块的端到端闭环</td>
+<td>unittest + curl + 页面截图</td>
+<td>Bash、<code>web-gui-tester</code></td>
+</tr>
+<tr>
+<td>数据管道</td>
+<td>解析 76 套真题，幂等导入，输出 <code>parse_warnings</code></td>
+<td>重复导入不增行，异常样本可追踪</td>
+<td>Python、SQLite</td>
+</tr>
+<tr>
+<td>AI 批改</td>
+<td>严格 JSON 契约 + 超时&#x2F;重试&#x2F;裁剪&#x2F;降级</td>
+<td>schema 校验通过，失败有粗评兜底</td>
+<td>httpx、unittest</td>
+</tr>
+<tr>
+<td>部署运维</td>
+<td>PWA&#x2F;APK&#x2F;云部署 + 备份恢复</td>
+<td>健康检查、备份可恢复</td>
+<td>rsync&#x2F;ssh、systemd</td>
+</tr>
+</tbody></table>
+<h3 id="2-关键提示词模板"><a href="#2-关键提示词模板" class="headerlink" title="2. 关键提示词模板"></a>2. 关键提示词模板</h3><p><strong>需求澄清：先约束，再实现</strong></p>
+<pre><code class="hljs text">你是这个六级备考项目的技术负责人。先不要写代码。
+读 README、backend/app 和 frontend/src，输出：
+1) 模块边界与非目标；
+2) 数据模型（表、字段、关系、索引）；
+3) API 契约（路径、入参、出参、错误码）；
+4) 每个模块的验收命令。</code></pre>
+
+<p><strong>垂直切片：一次只交付一个闭环</strong></p>
+<pre><code class="hljs text">实现“每日单词”垂直切片：API + Vue 页面 + 空状态/错误态。
+验收：unittest 通过、curl 返回 200、页面能完成一次评分并显示下次间隔。
+完成后运行验收命令，把输出贴给我；不要改其他模块。</code></pre>
+
+<p><strong>排障：先根因，后修复</strong></p>
+<pre><code class="hljs text">这是浏览器截图和接口返回。先定位根因，再给最小修复；不要重构。
+输出：复现步骤、根因、修复 diff、回归测试。</code></pre>
+
+<h3 id="3-Skill-Tool-清单"><a href="#3-Skill-Tool-清单" class="headerlink" title="3. Skill &#x2F; Tool 清单"></a>3. Skill &#x2F; Tool 清单</h3><table>
+<thead>
+<tr>
+<th>名称</th>
+<th>在这个项目里做什么</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>web-gui-tester</code></td>
+<td>端到端验收：背词、模考、交卷、成绩单、PWA 安装</td>
+</tr>
+<tr>
+<td><code>browser-use:control-browser</code></td>
+<td>打开页面、读取 DOM、截图核对布局和状态</td>
+</tr>
+<tr>
+<td>Bash</td>
+<td>跑 unittest、curl 健康检查、<code>npm run build</code></td>
+</tr>
+<tr>
+<td>Read &#x2F; Write &#x2F; Edit</td>
+<td>FastAPI 路由、Vue 页面、数据脚本</td>
+</tr>
+<tr>
+<td>SQLite &#x2F; Python</td>
+<td>数据管道、FSRS 回放、迁移脚本</td>
+</tr>
+<tr>
+<td>rsync &#x2F; ssh &#x2F; systemd</td>
+<td>部署、重启、日志、备份恢复</td>
+</tr>
+</tbody></table>
+<h3 id="4-四条协作经验"><a href="#4-四条协作经验" class="headerlink" title="4. 四条协作经验"></a>4. 四条协作经验</h3><p><strong>第一，先给它一个能跑起来的骨架。</strong> 空的 FastAPI + Vue 项目、一条启动命令、一个健康检查接口。Agent 最怕在「什么都没有」的环境里猜目录结构。</p>
+<p><strong>第二，每个模块都给一条可执行的验收命令。</strong> 比如：</p>
+<pre><code class="hljs bash"><span class="hljs-built_in">cd</span> backend &amp;&amp; ./.venv/bin/python -m unittest discover -s tests -v
+curl -s http://127.0.0.1:8000/api/health
+<span class="hljs-built_in">cd</span> frontend &amp;&amp; npm run build</code></pre>
+
+<p>没有验收命令，Agent 会把「代码写完」当成「任务完成」。</p>
+<p><strong>第三，用真实数据样本，不用 mock。</strong> 真题 docx、答案速查、音频目录、ECDICT 的一行数据，先喂给它看。解析器的边界条件只有真实数据能暴露。</p>
+<p><strong>第四，产品判断和评分标准由人定。</strong> 130 分钟怎么分配、作文按几档、AI 失败时怎么降级、哪些数据可以存——这些不是代码问题，是产品与合规问题。Agent 可以给建议，但不能替我做决定。</p>
+<p>它最擅长的是：CRUD、数据库迁移、接口联调、页面脚手架、解析脚本、部署脚本。它需要我盯的是：评分口径、数据版权、隐私边界、以及「这个功能到底该不该做」。</p>
+<h2 id="八、小结"><a href="#八、小结" class="headerlink" title="八、小结"></a>八、小结</h2><p>上篇讲的是「怎么把一句话需求拆成一个能运行的产品」。下篇进入两个真正难的部分：</p>
+<ul>
+<li>FSRS-6 怎么把「每个词独立的遗忘曲线」算出来，以及个人记忆系数怎么校准；</li>
+<li>76 套真题、5400 多个单词、缺失的听力音频，怎么变成一条可重跑的数据管道；</li>
+<li>AI 批改怎么从「让模型写一段评语」变成结构化、可降级、可展示的评分结果；</li>
+<li>最后怎么把它部署到一台云服务器，并且每天自动备份。</li>
+</ul>
+<p>下一篇见。</p>
+
+        </div>
+
+        
+        <nav class="article-nav">
+          
+          <div class="nav-item prev">
+            <div class="nav-label">上一篇</div>
+            <a href="/2026/11/13/cet6-practice-site-02/" class="nav-title">六级备考网站（下）：FSRS-6、真题数据管道与 AI 批改</a>
+          </div>
+          
+          
+          <div class="nav-item next">
+            <div class="nav-label">下一篇</div>
+            <a href="/2026/11/10/qqai-deepseek-bot-01/" class="nav-title">Agent 实战：QQai —— 把 DeepSeek 接进 QQ，难点不在 API</a>
+          </div>
+          
+        </nav>
+        
+      </article>
+    </main>
+
+    <aside class="sidebar-right">
+  <div class="profile-card">
+    <div class="profile-avatar">
+      <img src="/images/avatar.png" alt="LZH"
+           onerror="this.src='https://ui-avatars.com/api/?name=LZH&background=d97757&color=fff&size=128'">
+    </div>
+    <h3 class="profile-name">LZH</h3>
+    <p class="profile-desc">热爱编程，分享技术笔记</p>
+    <div class="profile-stats">
+      <span class="stat-value">16</span>
+      <span class="stat-label">篇文章</span>
+    </div>
+  </div>
+
+  
+  <div class="sidebar-module">
+    <h4 class="module-title">近期文章</h4>
+    <ul class="hot-article-list">
+      
+      <li class="hot-article-item">
+        <span class="article-rank">01</span>
+        <a href="/2026/11/29/automation-projects-recap-2026/" class="hot-article-title">从抢鼠标垫到 QQ 机器人：最近四个自动化项目的共同课题</a>
+      </li>
+      
+      <li class="hot-article-item">
+        <span class="article-rank">02</span>
+        <a href="/2026/11/28/douyin-fudai-bot-02/" class="hot-article-title">让福袋脚本稳定跑下去：调度、限速、状态与看门狗</a>
+      </li>
+      
+      <li class="hot-article-item">
+        <span class="article-rank">03</span>
+        <a href="/2026/11/27/douyin-fudai-bot-01/" class="hot-article-title">手机当执行器：ADB + OCR 的直播间福袋脚本（上）</a>
+      </li>
+      
+      <li class="hot-article-item">
+        <span class="article-rank">04</span>
+        <a href="/2026/11/26/blue-star-mousepad-claim-02/" class="hot-article-title">双浏览器、心跳与兜底：蓝色星原鼠标垫自动领取脚本（下）</a>
+      </li>
+      
+      <li class="hot-article-item">
+        <span class="article-rank">05</span>
+        <a href="/2026/11/25/blue-star-mousepad-claim-01/" class="hot-article-title">把 12:00 的开抢做成一条状态机：蓝色星原鼠标垫自动领取脚本（上）</a>
+      </li>
+      
+    </ul>
+  </div>
+  
+
+  
+  <div class="sidebar-module">
+    <h4 class="module-title">分类</h4>
+    <ul class="category-list">
+      
+      <li class="category-item">
+        <a href="/categories/%E6%8A%80%E6%9C%AF%E6%95%99%E7%A8%8B/">
+          <span>技术教程</span>
+          <span class="category-count">2</span>
+        </a>
+      </li>
+      
+      <li class="category-item">
+        <a href="/categories/%E9%9A%8F%E7%AC%94/">
+          <span>随笔</span>
+          <span class="category-count">2</span>
+        </a>
+      </li>
+      
+      <li class="category-item">
+        <a href="/categories/%E9%A1%B9%E7%9B%AE%E5%AE%9E%E6%88%98/">
+          <span>项目实战</span>
+          <span class="category-count">11</span>
+        </a>
+      </li>
+      
+      <li class="category-item">
+        <a href="/categories/%E6%8A%80%E6%9C%AF%E6%95%99%E7%A8%8B/AI/">
+          <span>AI</span>
+          <span class="category-count">1</span>
+        </a>
+      </li>
+      
+      <li class="category-item">
+        <a href="/categories/%E9%A1%B9%E7%9B%AE%E5%AE%9E%E6%88%98/%E8%87%AA%E5%8A%A8%E5%8C%96/">
+          <span>自动化</span>
+          <span class="category-count">4</span>
+        </a>
+      </li>
+      
+      <li class="category-item">
+        <a href="/categories/%E9%A1%B9%E7%9B%AE%E5%AE%9E%E6%88%98/%E5%89%8D%E7%AB%AF/">
+          <span>前端</span>
+          <span class="category-count">1</span>
+        </a>
+      </li>
+      
+      <li class="category-item">
+        <a href="/categories/%E9%A1%B9%E7%9B%AE%E5%AE%9E%E6%88%98/AI/">
+          <span>AI</span>
+          <span class="category-count">4</span>
+        </a>
+      </li>
+      
+      <li class="category-item">
+        <a href="/categories/%E6%8A%80%E6%9C%AF%E6%95%99%E7%A8%8B/%E6%95%B0%E6%8D%AE%E5%BA%93/">
+          <span>数据库</span>
+          <span class="category-count">1</span>
+        </a>
+      </li>
+      
+      <li class="category-item">
+        <a href="/categories/%E7%BC%96%E7%A8%8B%E6%95%99%E7%A8%8B/">
+          <span>编程教程</span>
+          <span class="category-count">1</span>
+        </a>
+      </li>
+      
+      <li class="category-item">
+        <a href="/categories/%E7%BC%96%E7%A8%8B%E6%95%99%E7%A8%8B/Python/">
+          <span>Python</span>
+          <span class="category-count">1</span>
+        </a>
+      </li>
+      
+      <li class="category-item">
+        <a href="/categories/%E7%BC%96%E7%A8%8B%E6%95%99%E7%A8%8B/Python/%E6%95%B0%E6%8D%AE%E5%88%86%E6%9E%90/">
+          <span>数据分析</span>
+          <span class="category-count">1</span>
+        </a>
+      </li>
+      
+    </ul>
+  </div>
+  
+
+  
+  <div class="sidebar-module">
+    <h4 class="module-title">标签</h4>
+    <div class="tag-cloud">
+      
+      <a href="/tags/AI-Agent/" class="tag-item">AI Agent</a>
+      
+      <a href="/tags/LLM/" class="tag-item">LLM</a>
+      
+      <a href="/tags/%E6%99%BA%E8%83%BD%E4%BD%93/" class="tag-item">智能体</a>
+      
+      <a href="/tags/%E6%95%99%E7%A8%8B/" class="tag-item">教程</a>
+      
+      <a href="/tags/%E5%A4%8D%E7%9B%98/" class="tag-item">复盘</a>
+      
+      <a href="/tags/%E8%87%AA%E5%8A%A8%E5%8C%96/" class="tag-item">自动化</a>
+      
+      <a href="/tags/%E5%B7%A5%E7%A8%8B%E5%8C%96/" class="tag-item">工程化</a>
+      
+      <a href="/tags/%E6%B5%8F%E8%A7%88%E5%99%A8%E8%87%AA%E5%8A%A8%E5%8C%96/" class="tag-item">浏览器自动化</a>
+      
+      <a href="/tags/%E5%AE%9A%E6%97%B6%E4%BB%BB%E5%8A%A1/" class="tag-item">定时任务</a>
+      
+      <a href="/tags/%E7%8A%B6%E6%80%81%E6%9C%BA/" class="tag-item">状态机</a>
+      
+      <a href="/tags/Tampermonkey/" class="tag-item">Tampermonkey</a>
+      
+      <a href="/tags/ZCode/" class="tag-item">ZCode</a>
+      
+      <a href="/tags/FastAPI/" class="tag-item">FastAPI</a>
+      
+      <a href="/tags/Vue3/" class="tag-item">Vue3</a>
+      
+      <a href="/tags/%E7%8B%AC%E7%AB%8B%E5%BC%80%E5%8F%91/" class="tag-item">独立开发</a>
+      
+      <a href="/tags/FSRS/" class="tag-item">FSRS</a>
+      
+      <a href="/tags/%E8%AE%B0%E5%BF%86%E7%AE%97%E6%B3%95/" class="tag-item">记忆算法</a>
+      
+      <a href="/tags/%E6%95%B0%E6%8D%AE%E7%AE%A1%E9%81%93/" class="tag-item">数据管道</a>
+      
+      <a href="/tags/AI-%E6%89%B9%E6%94%B9/" class="tag-item">AI 批改</a>
+      
+      <a href="/tags/PowerShell/" class="tag-item">PowerShell</a>
+      
+      <a href="/tags/%E5%8F%AF%E8%A7%82%E6%B5%8B%E6%80%A7/" class="tag-item">可观测性</a>
+      
+      <a href="/tags/%E5%AE%B9%E9%94%99/" class="tag-item">容错</a>
+      
+      <a href="/tags/ADB/" class="tag-item">ADB</a>
+      
+      <a href="/tags/OCR/" class="tag-item">OCR</a>
+      
+      <a href="/tags/PaddleOCR/" class="tag-item">PaddleOCR</a>
+      
+      <a href="/tags/%E7%A7%BB%E5%8A%A8%E7%AB%AF%E8%87%AA%E5%8A%A8%E5%8C%96/" class="tag-item">移动端自动化</a>
+      
+      <a href="/tags/%E5%8D%9A%E5%AE%A2/" class="tag-item">博客</a>
+      
+      <a href="/tags/Hexo/" class="tag-item">Hexo</a>
+      
+      <a href="/tags/drawio/" class="tag-item">drawio</a>
+      
+      <a href="/tags/TypeScript/" class="tag-item">TypeScript</a>
+      
+      <a href="/tags/%E6%80%9D%E7%BB%B4%E5%AF%BC%E5%9B%BE/" class="tag-item">思维导图</a>
+      
+      <a href="/tags/Electron/" class="tag-item">Electron</a>
+      
+      <a href="/tags/%E4%BA%8C%E6%AC%A1%E5%BC%80%E5%8F%91/" class="tag-item">二次开发</a>
+      
+      <a href="/tags/%E9%83%A8%E7%BD%B2/" class="tag-item">部署</a>
+      
+      <a href="/tags/%E9%98%BF%E9%87%8C%E4%BA%91/" class="tag-item">阿里云</a>
+      
+      <a href="/tags/NapCat/" class="tag-item">NapCat</a>
+      
+      <a href="/tags/systemd/" class="tag-item">systemd</a>
+      
+      <a href="/tags/Docker/" class="tag-item">Docker</a>
+      
+      <a href="/tags/OpenTenBase/" class="tag-item">OpenTenBase</a>
+      
+      <a href="/tags/%E5%88%86%E5%B8%83%E5%BC%8F%E6%95%B0%E6%8D%AE%E5%BA%93/" class="tag-item">分布式数据库</a>
+      
+      <a href="/tags/PostgreSQL/" class="tag-item">PostgreSQL</a>
+      
+      <a href="/tags/Ubuntu/" class="tag-item">Ubuntu</a>
+      
+      <a href="/tags/%E6%BA%90%E7%A0%81%E7%BC%96%E8%AF%91/" class="tag-item">源码编译</a>
+      
+      <a href="/tags/Python/" class="tag-item">Python</a>
+      
+      <a href="/tags/%E6%95%B0%E6%8D%AE%E5%88%86%E6%9E%90/" class="tag-item">数据分析</a>
+      
+      <a href="/tags/Pandas/" class="tag-item">Pandas</a>
+      
+      <a href="/tags/%E5%8F%AF%E8%A7%86%E5%8C%96/" class="tag-item">可视化</a>
+      
+      <a href="/tags/%E5%85%A5%E9%97%A8%E6%95%99%E7%A8%8B/" class="tag-item">入门教程</a>
+      
+      <a href="/tags/Spring-Boot/" class="tag-item">Spring Boot</a>
+      
+      <a href="/tags/Spring-AI/" class="tag-item">Spring AI</a>
+      
+      <a href="/tags/%E5%85%A8%E6%A0%88%E9%A1%B9%E7%9B%AE/" class="tag-item">全栈项目</a>
+      
+      <a href="/tags/%E8%B0%83%E5%BA%A6%E5%99%A8/" class="tag-item">调度器</a>
+      
+      <a href="/tags/%E7%8A%B6%E6%80%81%E6%8C%81%E4%B9%85%E5%8C%96/" class="tag-item">状态持久化</a>
+      
+      <a href="/tags/%E7%9C%8B%E9%97%A8%E7%8B%97/" class="tag-item">看门狗</a>
+      
+      <a href="/tags/Flask/" class="tag-item">Flask</a>
+      
+      <a href="/tags/%E8%BF%90%E7%BB%B4/" class="tag-item">运维</a>
+      
+      <a href="/tags/QQ-%E6%9C%BA%E5%99%A8%E4%BA%BA/" class="tag-item">QQ 机器人</a>
+      
+      <a href="/tags/DeepSeek/" class="tag-item">DeepSeek</a>
+      
+      <a href="/tags/OneBot/" class="tag-item">OneBot</a>
+      
+      <a href="/tags/%E5%B7%A5%E5%85%B7%E8%B0%83%E7%94%A8/" class="tag-item">工具调用</a>
+      
+      <a href="/tags/%E6%8A%80%E6%9C%AF%E6%96%87%E6%A1%A3/" class="tag-item">技术文档</a>
+      
+      <a href="/tags/%E9%AB%98%E5%BE%B7%E5%9C%B0%E5%9B%BE/" class="tag-item">高德地图</a>
+      
+    </div>
+  </div>
+  
+</aside>
+
+  </div>
+
+  <footer class="site-footer">
+  <div class="footer-container">
+    <div class="footer-main">
+      <div class="footer-brand">
+        <p class="footer-title">LZH Code Blog<span class="logo-dot">.</span></p>
+        <p class="footer-desc">一个专注于编程实践、技术分享与个人成长的博客。</p>
+      </div>
+      <nav class="footer-nav">
+        
+        <a href="/">首页</a>
+        
+        <a href="/archives/">归档</a>
+        
+        <a href="/categories/">分类</a>
+        
+        <a href="/tags/">标签</a>
+        
+        <a href="/portfolio/">作品集</a>
+        
+        <a href="/about/">关于</a>
+        
+      </nav>
+    </div>
+    <p class="footer-copyright">
+      © 2026 LZH · Powered by Hexo · Claude 暖纸设计
+    </p>
+  </div>
+</footer>
+
+  <button class="back-to-top" id="backToTop" aria-label="返回顶部" onclick="scrollToTop()">↑</button>
+<script src="/js/main.js"></script>
+
+</body>
+</html>
